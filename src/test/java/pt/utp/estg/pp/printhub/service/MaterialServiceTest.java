@@ -9,6 +9,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import pt.utp.estg.pp.printhub.dto.MaterialDTO;
 import pt.utp.estg.pp.printhub.entity.Material;
+import pt.utp.estg.pp.printhub.repository.ColorRepository;
 import pt.utp.estg.pp.printhub.repository.MaterialRepository;
 
 import java.math.BigDecimal;
@@ -24,11 +25,14 @@ class MaterialServiceTest {
     @Mock
     private MaterialRepository materialRepository;
 
+    @Mock
+    private ColorRepository colorRepository;
+
     private MaterialService materialService;
 
     @BeforeEach
     void setUp() {
-        materialService = new MaterialService(materialRepository);
+        materialService = new MaterialService(materialRepository, colorRepository);
     }
 
     private MaterialDTO criarDTO(String nome, String preco, String densidade) {

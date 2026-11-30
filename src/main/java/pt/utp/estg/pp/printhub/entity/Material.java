@@ -24,6 +24,18 @@ public class Material {
     @Column(name = "ativo", nullable = false)
     private Boolean active = true;
 
+    @Column(name = "descricao", columnDefinition = "TEXT")
+    private String description;
+
+    @Column(name = "temperatura_impressao", length = 50)
+    private String printTemperature;
+
+    @Column(name = "resistencia", length = 50)
+    private String strength;
+
+    @Column(name = "recomendado_para", length = 255)
+    private String recommendedFor;
+
     public Material() {
     }
 
@@ -66,4 +78,16 @@ public class Material {
     public void setActive(Boolean active) {
         this.active = active;
     }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+
+    public String getPrintTemperature() { return printTemperature; }
+    public void setPrintTemperature(String printTemperature) { this.printTemperature = printTemperature; }
+
+    public String getStrength() { return strength; }
+    public void setStrength(String strength) { this.strength = strength; }
+
+    public String getRecommendedFor() { return recommendedFor; }
+    public void setRecommendedFor(String recommendedFor) { this.recommendedFor = recommendedFor; }
 }

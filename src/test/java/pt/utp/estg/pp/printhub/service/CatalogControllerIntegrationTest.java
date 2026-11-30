@@ -1,4 +1,4 @@
-package pt.utp.estg.pp.printhub.integration;
+package pt.utp.estg.pp.printhub.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -77,7 +77,7 @@ class CatalogControllerIntegrationTest {
                 new AdminProductController(productService),
                 new CategoryController(categoryService),
                 new AdminCategoryController(categoryService),
-                new MaterialController(materialRepository),
+                new MaterialController(materialService),
                 new AdminMaterialController(materialService),
                 new AdminColorController(
                         colorService,
