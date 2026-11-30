@@ -18,6 +18,10 @@ public interface ColorRepository extends JpaRepository<Color, Integer> {
     boolean existsByNameIgnoreCaseAndMaterialIdAndIdNot(
             String name, Integer materialId, Integer id);
 
+    java.util.List<Color> findByMaterialIdAndAvailableTrue(Integer materialId);
+
+    java.util.List<Color> findByAvailableTrue();
+
     // Bloqueia a linha da cor durante uma operação de stock
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Color c WHERE c.id = :colorId")

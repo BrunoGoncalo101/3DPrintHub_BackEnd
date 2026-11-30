@@ -2,20 +2,32 @@
 package pt.utp.estg.pp.printhub.service;
 
 import org.springframework.stereotype.Service;
+import pt.utp.estg.pp.printhub.dto.ColorOptionDTO;
 import pt.utp.estg.pp.printhub.dto.MaterialDTO;
 import pt.utp.estg.pp.printhub.entity.Material;
 import pt.utp.estg.pp.printhub.repository.MaterialRepository;
+import pt.utp.estg.pp.printhub.repository.ColorRepository;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.NoSuchElementException;
 
 @Service
 public class MaterialService {
 
     private final MaterialRepository materialRepository;
+    private final ColorRepository colorRepository;
 
-    public MaterialService(MaterialRepository materialRepository) {
+    public MaterialService(MaterialRepository materialRepository, ColorRepository colorRepository) {
         this.materialRepository = materialRepository;
+        this.colorRepository = colorRepository;
+    }
+
+    //Listar todos os materiais
+    public java.util.List<MaterialDTO> listAllMaterials() {
+        return materialRepository.findAll().stream()
+                .map(this::toDTO)
+                .toList();
     }
 
     // Criar material
@@ -37,6 +49,10 @@ public class MaterialService {
         material.setPricePerGram(dto.pricePerGram());
         material.setDensity(dto.density());
         material.setActive(true);
+        material.setDescription(dto.description());
+        material.setPrintTemperature(dto.printTemperature());
+        material.setStrength(dto.strength());
+        material.setRecommendedFor(dto.recommendedFor());
 
         Material saved = materialRepository.save(material);
 
@@ -67,6 +83,18 @@ public class MaterialService {
 
         if (dto.active() != null) {
             material.setActive(dto.active());
+        }
+        if (dto.description() != null) {
+            material.setDescription(dto.description());
+        }
+        if (dto.printTemperature() != null) {
+            material.setPrintTemperature(dto.printTemperature());
+        }
+        if (dto.strength() != null) {
+            material.setStrength(dto.strength());
+        }
+        if (dto.recommendedFor() != null) {
+            material.setRecommendedFor(dto.recommendedFor());
         }
 
         Material updated = materialRepository.save(material);
@@ -141,13 +169,29 @@ public class MaterialService {
 
     // Converter entidade para DTO
     private MaterialDTO toDTO(Material material) {
+        List<ColorOptionDTO> availableColors = colorRepository
+                .findByMaterialIdAndAvailableTrue(material.getId())
+                .stream()
+                .map(c -> new ColorOptionDTO(
+                        c.getId(),
+                        c.getName(),
+                        c.getHexCode(),
+                        material.getId()
+                ))
+                .toList();
+
 
         return new MaterialDTO(
                 material.getId(),
                 material.getName(),
                 material.getPricePerGram(),
                 material.getDensity(),
-                material.getActive()
+                material.getActive(),
+                material.getDescription(),
+                material.getPrintTemperature(),
+                material.getStrength(),
+                material.getRecommendedFor(),
+                availableColors
         );
     }
 }
