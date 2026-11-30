@@ -12,14 +12,18 @@ import pt.utp.estg.pp.printhub.repository.UserRepository;
 
 import java.util.List;
 
-/** Gestão de utilizadores pelo administrador (RF-022). */
+/**
+ * Gestão de utilizadores pelo administrador (RF-022).
+ */
 @Service
 public class AdminUserService {
 
     private final UserRepository userRepository;
+    private final AuditService auditService;
 
-    public AdminUserService(UserRepository userRepository) {
+    public AdminUserService(UserRepository userRepository, AuditService auditService) {
         this.userRepository = userRepository;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -34,6 +38,8 @@ public class AdminUserService {
         ensureNotSelf(adminId, userId, "Não pode bloquear a sua própria conta.");
         User user = findUser(userId);
         user.setActive(false);
+        auditService.record("BLOQUEAR_UTILIZADOR", "utilizadores", user.getId(),
+                "Conta " + user.getEmail() + " bloqueada.");
         return AdminUserResponse.from(user);
     }
 
@@ -41,6 +47,8 @@ public class AdminUserService {
     public AdminUserResponse unblock(Integer userId) {
         User user = findUser(userId);
         user.setActive(true);
+        auditService.record("DESBLOQUEAR_UTILIZADOR", "utilizadores", user.getId(),
+                "Conta " + user.getEmail() + " desbloqueada.");
         return AdminUserResponse.from(user);
     }
 
@@ -48,7 +56,10 @@ public class AdminUserService {
     public AdminUserResponse changeRole(Integer adminId, Integer userId, Role role) {
         ensureNotSelf(adminId, userId, "Não pode alterar o perfil da sua própria conta.");
         User user = findUser(userId);
+        Role previous = user.getRole();
         user.setRole(role);
+        auditService.record("ALTERAR_PERFIL", "utilizadores", user.getId(),
+                "Perfil de " + user.getEmail() + " alterado de " + previous + " para " + role + ".");
         return AdminUserResponse.from(user);
     }
 
