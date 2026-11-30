@@ -17,6 +17,7 @@ import pt.utp.estg.pp.printhub.config.SecurityConfig;
 import pt.utp.estg.pp.printhub.controller.AdminProductController;
 import pt.utp.estg.pp.printhub.dto.ProductDTO;
 import pt.utp.estg.pp.printhub.exception.SecurityErrorHandler;
+import pt.utp.estg.pp.printhub.repository.UserRepository;
 import pt.utp.estg.pp.printhub.service.ProductService;
 
 import java.math.BigDecimal;
@@ -49,6 +50,9 @@ class CatalogSecurityIntegrationTest {
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
+
+    @MockitoBean
+    private UserRepository userRepository;
 
     private static final String PRODUTO_JSON = """
         {

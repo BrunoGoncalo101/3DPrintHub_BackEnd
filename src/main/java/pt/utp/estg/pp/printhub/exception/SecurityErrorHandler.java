@@ -6,6 +6,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -23,13 +24,22 @@ import java.nio.charset.StandardCharsets;
 @Component
 public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 
-    /** 401: pedido sem token, ou com token inválido ou expirado. */
+    /**
+     * 401: pedido sem token, ou com token inválido ou expirado.
+     * 403: token válido, mas de uma conta bloqueada pelo administrador.
+     */
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response,
                          AuthenticationException exception) throws IOException {
+        // Conta bloqueada: o utilizador é conhecido, mas não tem acesso
+        if (exception instanceof DisabledException) {
+            write(response, HttpStatus.FORBIDDEN, SecurityMessages.ACCOUNT_BLOCKED);
+            return;
+        }
+
         String message = (exception instanceof OAuth2AuthenticationException)
-                ? "Sessão inválida ou expirada. Inicie sessão novamente."
-                : "É necessário iniciar sessão.";
+                ? SecurityMessages.INVALID_SESSION
+                : SecurityMessages.AUTHENTICATION_REQUIRED;
         response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
         write(response, HttpStatus.UNAUTHORIZED, message);
     }
@@ -38,7 +48,7 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
                        AccessDeniedException exception) throws IOException {
-        write(response, HttpStatus.FORBIDDEN, "Não tem permissão para aceder a este recurso.");
+        write(response, HttpStatus.FORBIDDEN, SecurityMessages.ACCESS_DENIED);
     }
 
     private static void write(HttpServletResponse response, HttpStatus status, String message) throws IOException {

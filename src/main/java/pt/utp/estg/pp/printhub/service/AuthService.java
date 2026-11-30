@@ -8,6 +8,7 @@ import pt.utp.estg.pp.printhub.dto.LoginResponse;
 import pt.utp.estg.pp.printhub.dto.RegisterRequest;
 import pt.utp.estg.pp.printhub.dto.UserResponse;
 import pt.utp.estg.pp.printhub.entity.User;
+import pt.utp.estg.pp.printhub.exception.AccountBlockedException;
 import pt.utp.estg.pp.printhub.exception.EmailAlreadyExistsException;
 import pt.utp.estg.pp.printhub.exception.InvalidCredentialsException;
 import pt.utp.estg.pp.printhub.model.Role;
@@ -59,6 +60,11 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .filter(u -> passwordEncoder.matches(request.password(), u.getPasswordHash()))
                 .orElseThrow(InvalidCredentialsException::new);
+
+        // Conta bloqueada pelo administrador: credenciais certas, mas sem acesso
+        if (!Boolean.TRUE.equals(user.getActive())) {
+            throw new AccountBlockedException();
+        }
 
         String token = tokenService.generateToken(user);
         return new LoginResponse(token, "Bearer", tokenService.getExpirationSeconds(), UserResponse.from(user));
