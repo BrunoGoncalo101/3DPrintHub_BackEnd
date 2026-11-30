@@ -32,6 +32,21 @@ public class Product {
     @Column(name = "ativo", nullable = false)
     private Boolean active = true;
 
+    @Column(name = "material", length = 50)
+    private String material = "PLA";
+
+    @Column(name = "rating", precision = 3, scale = 2)
+    private BigDecimal rating = new BigDecimal("4.80");
+
+    @Column(name = "rating_count")
+    private Integer ratingCount = 12;
+
+    @Column(name = "layer_height", precision = 4, scale = 2)
+    private BigDecimal layerHeight = new BigDecimal("0.20");
+
+    @Column(name = "old_price", precision = 10, scale = 2)
+    private BigDecimal oldPrice;
+
     @ManyToOne
     @JoinColumn(name = "categoria_id", nullable = false)
     private Category category;
@@ -110,6 +125,21 @@ public class Product {
     public void setCategory(Category category) {
         this.category = category;
     }
+
+    public String getMaterial() { return material; }
+    public void setMaterial(String material) { this.material = material; }
+
+    public BigDecimal getRating() { return rating; }
+    public void setRating(BigDecimal rating) { this.rating = rating; }
+
+    public Integer getRatingCount() { return ratingCount; }
+    public void setRatingCount(Integer ratingCount) { this.ratingCount = ratingCount; }
+
+    public BigDecimal getLayerHeight() { return layerHeight; }
+    public void setLayerHeight(BigDecimal layerHeight) { this.layerHeight = layerHeight; }
+
+    public BigDecimal getOldPrice() { return oldPrice; }
+    public void setOldPrice(BigDecimal oldPrice) { this.oldPrice = oldPrice; }
 
     //  cores disponíveis
     public Set<Color> getColors() {

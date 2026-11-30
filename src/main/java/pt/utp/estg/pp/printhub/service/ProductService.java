@@ -79,6 +79,11 @@ public class ProductService {
         product.setDimensions(dto.dimensions());
         product.setActive(true);
         product.setCategory(category);
+        product.setMaterial(dto.material() != null && !dto.material().isBlank() ? dto.material().trim() : "PLA");
+        product.setRating(dto.rating() != null ? dto.rating() : new BigDecimal("4.80"));
+        product.setRatingCount(dto.ratingCount() != null ? dto.ratingCount() : 12);
+        product.setLayerHeight(dto.layerHeight() != null ? dto.layerHeight() : new BigDecimal("0.20"));
+        product.setOldPrice(dto.oldPrice());
 
         Product savedProduct = productRepository.save(product);
 
@@ -103,6 +108,11 @@ public class ProductService {
         product.setImageUrl(dto.imageUrl());
         product.setDimensions(dto.dimensions());
         product.setCategory(category);
+        if (dto.material() != null && !dto.material().isBlank()) product.setMaterial(dto.material().trim());
+        if (dto.rating() != null) product.setRating(dto.rating());
+        if (dto.ratingCount() != null) product.setRatingCount(dto.ratingCount());
+        if (dto.layerHeight() != null) product.setLayerHeight(dto.layerHeight());
+        product.setOldPrice(dto.oldPrice());
 
         if (dto.active() != null) {
             product.setActive(dto.active());
@@ -204,7 +214,12 @@ public class ProductService {
                 product.getImageUrl(),
                 product.getDimensions(),
                 product.getActive(),
-                product.getCategory().getId()
+                product.getCategory().getId(),
+                product.getMaterial(),
+                product.getRating(),
+                product.getRatingCount(),
+                product.getLayerHeight(),
+                product.getOldPrice()
         );
     }
 }
