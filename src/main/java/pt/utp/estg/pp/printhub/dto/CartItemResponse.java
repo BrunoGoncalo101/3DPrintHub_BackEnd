@@ -6,6 +6,7 @@ public record CartItemResponse(
         Integer id,
         Integer productId,
         String productName,
+        String productImageUrl,
         String materialName,
         String colorName,
         Integer quantity,
