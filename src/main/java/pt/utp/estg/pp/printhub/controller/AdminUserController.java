@@ -12,7 +12,7 @@ import java.util.List;
 
 /** Gestão de utilizadores pelo administrador (RF-022). Protegido por /admin/** no SecurityConfig. */
 @RestController
-@RequestMapping("/admin/utilizadores")
+@RequestMapping("/admin/users")
 public class AdminUserController {
 
     private final AdminUserService adminUserService;
@@ -26,17 +26,17 @@ public class AdminUserController {
         return adminUserService.listUsers();
     }
 
-    @PatchMapping("/{id}/bloquear")
+    @PatchMapping("/{id}/block")
     public AdminUserResponse block(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
         return adminUserService.block(adminId(jwt), id);
     }
 
-    @PatchMapping("/{id}/desbloquear")
+    @PatchMapping("/{id}/unblock")
     public AdminUserResponse unblock(@PathVariable Integer id) {
         return adminUserService.unblock(id);
     }
 
-    @PatchMapping("/{id}/perfil")
+    @PatchMapping("/{id}/profile")
     public AdminUserResponse changeRole(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id,
                                         @Valid @RequestBody ChangeRoleRequest request) {
         return adminUserService.changeRole(adminId(jwt), id, request.role());

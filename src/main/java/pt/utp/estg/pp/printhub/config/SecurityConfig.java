@@ -50,13 +50,13 @@ public class SecurityConfig {
                         // Registo e login
                         .requestMatchers("/auth/**").permitAll()
                         // Compra sem conta
-                        .requestMatchers(HttpMethod.POST, "/encomendas/convidado", "/encomendas/convidado/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/orders/guest", "/orders/guest/**").permitAll()
                         // Catálogo público (só leitura)
                         .requestMatchers(HttpMethod.GET,
-                                "/produtos/**",
-                                "/categorias/**",
-                                "/materiais/**",
-                                "/cores/**",
+                                "/products/**",
+                                "/categories/**",
+                                "/materials/**",
+                                "/colors/**",
                                 "/images/**"
                         ).permitAll()
                         // Administração: só ADMIN

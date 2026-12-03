@@ -19,7 +19,7 @@ import pt.utp.estg.pp.printhub.service.OrderService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/encomendas")
+@RequestMapping("/orders")
 @Tag(name = "Encomendas", description = "Encomendas do cliente com sessão iniciada")
 public class OrderController {
 
@@ -44,7 +44,7 @@ public class OrderController {
         return orderService.createFromCart(currentUserId(jwt), request);
     }
 
-    @PostMapping("/{id}/pagamento")
+    @PostMapping("/{id}/payment")
     @Operation(summary = "Pagar encomenda (simulado)",
             description = "Marca a encomenda como paga (PENDING_PAYMENT → PAID). Não há cobrança real.")
     @ApiResponses({

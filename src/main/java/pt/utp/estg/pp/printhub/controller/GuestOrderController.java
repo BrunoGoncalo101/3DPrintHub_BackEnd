@@ -14,7 +14,7 @@ import pt.utp.estg.pp.printhub.dto.OrderResponse;
 import pt.utp.estg.pp.printhub.service.OrderService;
 
 @RestController
-@RequestMapping("/encomendas/convidado")
+@RequestMapping("/orders/guest")
 @Tag(name = "Encomendas - Convidado", description = "Compra sem conta (RF-025)")
 @SecurityRequirements
 public class GuestOrderController {
@@ -39,7 +39,7 @@ public class GuestOrderController {
         return orderService.createForGuest(request);
     }
 
-    @PostMapping("/{id}/pagamento")
+    @PostMapping("/{id}/payment")
     @Operation(summary = "Pagar encomenda de convidado (simulado)",
             description = "É preciso indicar o email ou o telemóvel usado na encomenda.")
     @ApiResponses({

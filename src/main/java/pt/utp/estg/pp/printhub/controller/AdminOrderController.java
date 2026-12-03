@@ -20,7 +20,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @RestController
-@RequestMapping("/admin/encomendas")
+@RequestMapping("/admin/orders")
 @Tag(name = "Admin - Encomendas", description = "Gestão de encomendas (só administradores)")
 public class AdminOrderController {
 
@@ -48,7 +48,7 @@ public class AdminOrderController {
         return orderService.searchForAdmin(estado, de, ate);
     }
 
-    @PatchMapping("/{id}/estado")
+    @PatchMapping("/{id}/state")
     @Operation(summary = "Mudar estado da encomenda",
             description = "Transições permitidas: PENDING_PAYMENT → PAID ou CANCELLED; PAID → PRINTING ou CANCELLED; "
                     + "PRINTING → COMPLETED; COMPLETED → SHIPPED. Cada mudança fica no histórico.")
@@ -67,7 +67,7 @@ public class AdminOrderController {
         return orderService.changeStatus(id, adminId, request);
     }
 
-    @GetMapping("/{id}/historico")
+    @GetMapping("/{id}/history")
     @Operation(summary = "Ver histórico da encomenda",
             description = "Lista todas as mudanças de estado, da mais antiga para a mais recente.")
     @ApiResponses({

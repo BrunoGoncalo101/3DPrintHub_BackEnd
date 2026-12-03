@@ -10,7 +10,7 @@ import pt.utp.estg.pp.printhub.service.CategoryService;
 import java.util.NoSuchElementException;
 
 @RestController
-@RequestMapping("/admin/categorias")
+@RequestMapping("/admin/categories")
 public class AdminCategoryController {
 
     private final CategoryService categoryService;

@@ -132,7 +132,7 @@ class CatalogControllerIntegrationTest {
                 1
         ));
 
-        mockMvc.perform(get("/produtos"))
+        mockMvc.perform(get("/products"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].name")
                         .value("Vaso"));
@@ -143,7 +143,7 @@ class CatalogControllerIntegrationTest {
         when(productService.getProductById(1))
                 .thenReturn(criarProduto());
 
-        mockMvc.perform(get("/produtos/1"))
+        mockMvc.perform(get("/products/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Vaso"));
     }
@@ -153,13 +153,13 @@ class CatalogControllerIntegrationTest {
         when(productService.getProductById(99))
                 .thenThrow(new NoSuchElementException());
 
-        mockMvc.perform(get("/produtos/99"))
+        mockMvc.perform(get("/products/99"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void deveRejeitarPaginacaoInvalida() throws Exception {
-        mockMvc.perform(get("/produtos")
+        mockMvc.perform(get("/products")
                         .param("page", "-1"))
                 .andExpect(status().isBadRequest());
     }
@@ -169,7 +169,7 @@ class CatalogControllerIntegrationTest {
         when(productService.createProduct(any(ProductDTO.class)))
                 .thenReturn(criarProduto());
 
-        mockMvc.perform(post("/admin/produtos")
+        mockMvc.perform(post("/admin/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 criarProduto()
@@ -184,7 +184,7 @@ class CatalogControllerIntegrationTest {
                 eq(1), any(ProductDTO.class)
         )).thenReturn(criarProduto());
 
-        mockMvc.perform(put("/admin/produtos/1")
+        mockMvc.perform(put("/admin/products/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 criarProduto()
@@ -194,7 +194,7 @@ class CatalogControllerIntegrationTest {
 
     @Test
     void deveDesativarProduto() throws Exception {
-        mockMvc.perform(delete("/admin/produtos/1"))
+        mockMvc.perform(delete("/admin/products/1"))
                 .andExpect(status().isNoContent());
 
         verify(productService).deleteProduct(1);
@@ -209,7 +209,7 @@ class CatalogControllerIntegrationTest {
                         new CategoryDTO(1, "Decoracao", true)
                 ));
 
-        mockMvc.perform(get("/categorias"))
+        mockMvc.perform(get("/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name")
                         .value("Decoracao"));
@@ -222,7 +222,7 @@ class CatalogControllerIntegrationTest {
                         new CategoryDTO(1, "Decoracao", true)
                 );
 
-        mockMvc.perform(post("/admin/categorias")
+        mockMvc.perform(post("/admin/categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -243,7 +243,7 @@ class CatalogControllerIntegrationTest {
                 new CategoryDTO(1, "Casa", true)
         );
 
-        mockMvc.perform(put("/admin/categorias/1")
+        mockMvc.perform(put("/admin/categories/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -257,7 +257,7 @@ class CatalogControllerIntegrationTest {
 
     @Test
     void deveDesativarCategoria() throws Exception {
-        mockMvc.perform(delete("/admin/categorias/1"))
+        mockMvc.perform(delete("/admin/categories/1"))
                 .andExpect(status().isNoContent());
 
         verify(categoryService).deleteCategory(1);
@@ -267,7 +267,7 @@ class CatalogControllerIntegrationTest {
 
     @Test
     void deveListarMateriais() throws Exception {
-        mockMvc.perform(get("/materiais"))
+        mockMvc.perform(get("/materials"))
                 .andExpect(status().isOk());
     }
 
@@ -276,7 +276,7 @@ class CatalogControllerIntegrationTest {
         when(materialService.createMaterial(any(MaterialDTO.class)))
                 .thenReturn(criarMaterial());
 
-        mockMvc.perform(post("/admin/materiais")
+        mockMvc.perform(post("/admin/materials")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 criarMaterial()
@@ -291,7 +291,7 @@ class CatalogControllerIntegrationTest {
                 eq(1), any(MaterialDTO.class)
         )).thenReturn(criarMaterial());
 
-        mockMvc.perform(put("/admin/materiais/1")
+        mockMvc.perform(put("/admin/materials/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 criarMaterial()
@@ -301,7 +301,7 @@ class CatalogControllerIntegrationTest {
 
     @Test
     void deveDesativarMaterial() throws Exception {
-        mockMvc.perform(delete("/admin/materiais/1"))
+        mockMvc.perform(delete("/admin/materials/1"))
                 .andExpect(status().isNoContent());
 
         verify(materialService).deleteMaterial(1);
@@ -314,7 +314,7 @@ class CatalogControllerIntegrationTest {
         when(colorService.createColor(any(ColorDTO.class)))
                 .thenReturn(criarCor());
 
-        mockMvc.perform(post("/admin/cores")
+        mockMvc.perform(post("/admin/colors")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 criarCor()
@@ -330,7 +330,7 @@ class CatalogControllerIntegrationTest {
                 eq(1), any(ColorDTO.class)
         )).thenReturn(criarCor());
 
-        mockMvc.perform(put("/admin/cores/1")
+        mockMvc.perform(put("/admin/colors/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
                                 criarCor()
@@ -340,7 +340,7 @@ class CatalogControllerIntegrationTest {
 
     @Test
     void deveDesativarCor() throws Exception {
-        mockMvc.perform(delete("/admin/cores/1"))
+        mockMvc.perform(delete("/admin/colors/1"))
                 .andExpect(status().isNoContent());
 
         verify(colorService).deleteColor(1);

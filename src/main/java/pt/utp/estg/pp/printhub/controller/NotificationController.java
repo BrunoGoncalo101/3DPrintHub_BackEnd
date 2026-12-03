@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/notificacoes")
+@RequestMapping("/notifications")
 @Tag(name = "Notificações", description = "Notificações internas do utilizador autenticado")
 public class NotificationController {
 
@@ -40,7 +40,7 @@ public class NotificationController {
         return notificationService.listMyNotifications(currentUserId(jwt), onlyUnread);
     }
 
-    @GetMapping("/nao-lidas/total")
+    @GetMapping("/unread/total")
     @Operation(summary = "Contar notificações não lidas",
             description = "Devolve o número total de notificações por ler do utilizador autenticado.")
     @ApiResponses({
@@ -52,7 +52,7 @@ public class NotificationController {
         return Map.of("unreadCount", count);
     }
 
-    @PatchMapping("/{id}/lida")
+    @PatchMapping("/{id}/read")
     @Operation(summary = "Marcar notificação como lida",
             description = "Marca uma notificação específica do utilizador como lida.")
     @ApiResponses({
@@ -65,7 +65,7 @@ public class NotificationController {
         return notificationService.markAsRead(currentUserId(jwt), id);
     }
 
-    @PatchMapping("/lidas")
+    @PatchMapping("/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Marcar todas as notificações como lidas",
             description = "Marca todas as notificações não lidas do utilizador autenticado como lidas.")

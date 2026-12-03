@@ -11,7 +11,7 @@ import pt.utp.estg.pp.printhub.repository.ColorRepository;
 import java.util.List;
 
 @RestController
-@RequestMapping("/cores")
+@RequestMapping("/colors")
 public class PublicColorController {
 
     private final ColorRepository colorRepository;
