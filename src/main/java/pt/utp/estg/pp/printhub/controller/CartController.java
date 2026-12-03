@@ -14,7 +14,7 @@ import pt.utp.estg.pp.printhub.dto.UpdateCartItemRequest;
 import pt.utp.estg.pp.printhub.service.CartService;
 
 @RestController
-@RequestMapping("/carrinho")
+@RequestMapping("/cart")
 @Tag(name = "Carrinho", description = "Gerir o carrinho do cliente com sessão iniciada")
 public class CartController {
 
@@ -30,7 +30,7 @@ public class CartController {
         return cartService.getCart(currentUserId(jwt));
     }
 
-    @PostMapping("/itens")
+    @PostMapping("/items")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Adicionar ao carrinho",
             description = "Se o produto já estiver no carrinho com o mesmo material e cor, soma a quantidade (máx. 10).")
@@ -39,7 +39,7 @@ public class CartController {
         return cartService.addItem(currentUserId(jwt), request);
     }
 
-    @DeleteMapping("/itens/{id}")
+    @DeleteMapping("/items/{id}")
     @Operation(summary = "Remover do carrinho", description = "Remove um item do carrinho do próprio cliente.")
     public CartResponse removeItem(@AuthenticationPrincipal Jwt jwt,
                                    @PathVariable Integer id) {
@@ -54,7 +54,7 @@ public class CartController {
         return Integer.valueOf(jwt.getSubject());
     }
 
-    @PatchMapping("/itens/{id}")
+    @PatchMapping("/items/{id}")
     @Operation(summary = "Alterar quantidade", description = "Muda a quantidade de um item do carrinho (1 a 10).")
     public CartResponse updateQuantity(@AuthenticationPrincipal Jwt jwt,
                                        @PathVariable Integer id,

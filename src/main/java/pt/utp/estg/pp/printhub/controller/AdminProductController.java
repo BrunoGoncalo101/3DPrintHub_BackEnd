@@ -10,7 +10,7 @@ import pt.utp.estg.pp.printhub.service.ProductService;
 import java.util.NoSuchElementException;
 
 @RestController
-@RequestMapping("/admin/produtos")
+@RequestMapping("/admin/products")
 public class AdminProductController {
 
     private final ProductService productService;

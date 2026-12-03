@@ -3,8 +3,11 @@ package pt.utp.estg.pp.printhub.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import pt.utp.estg.pp.printhub.dto.ModelFileResponse;
 import pt.utp.estg.pp.printhub.dto.QuoteResponse;
 import pt.utp.estg.pp.printhub.entity.ModelFile;
@@ -28,11 +31,12 @@ public class ModelFileController {
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ModelFileResponse> upload(
+            @AuthenticationPrincipal Jwt jwt,
             @RequestParam("file") MultipartFile file,
-            // TODO: Quando o login (JWT) estiver pronto, o utilizador vem do token e este parâmetro sai
-            @RequestParam("userId") Integer userId) throws InvalidFileException {
+            @RequestParam(value = "userId", required = false) Integer userId) throws InvalidFileException {
 
-        ModelFile saved = service.save(file, userId);
+        Integer resolvedUserId = resolveUserId(jwt, userId);
+        ModelFile saved = service.save(file, resolvedUserId);
         return ResponseEntity.status(HttpStatus.CREATED).body(ModelFileResponse.from(saved));
     }
 
@@ -66,6 +70,15 @@ public class ModelFileController {
         }
 
         return ResponseEntity.ok(quote);
+    }
+    private Integer resolveUserId(Jwt jwt, Integer fallbackUserId) {
+        if (jwt != null && jwt.getSubject() != null) {
+            return Integer.valueOf(jwt.getSubject());
+        }
+        if (fallbackUserId != null) {
+            return fallbackUserId;
+        }
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "É preciso iniciar sessão.");
     }
 
 }

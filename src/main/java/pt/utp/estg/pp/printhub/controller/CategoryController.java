@@ -10,7 +10,7 @@ import pt.utp.estg.pp.printhub.service.CategoryService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/categorias")
+@RequestMapping("/categories")
 public class CategoryController {
 
     private final CategoryService categoryService;

@@ -70,7 +70,7 @@ class CatalogSecurityIntegrationTest {
     @Test
     void deveBloquearCriacaoProdutoSemAutenticacao() throws Exception {
 
-        mockMvc.perform(post("/admin/produtos")
+        mockMvc.perform(post("/admin/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(PRODUTO_JSON))
                 .andExpect(status().isUnauthorized())
@@ -81,7 +81,7 @@ class CatalogSecurityIntegrationTest {
     @Test
     void deveBloquearCriacaoProdutoParaCliente() throws Exception {
 
-        mockMvc.perform(post("/admin/produtos")
+        mockMvc.perform(post("/admin/products")
                         .with(jwt().authorities(
                                 new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_CUSTOMER")
                         ))
@@ -109,7 +109,7 @@ class CatalogSecurityIntegrationTest {
         when(productService.createProduct(any(ProductDTO.class)))
                 .thenReturn(produto);
 
-        mockMvc.perform(post("/admin/produtos")
+        mockMvc.perform(post("/admin/products")
                         .with(jwt().authorities(
                                 new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")
                         ))
@@ -123,7 +123,7 @@ class CatalogSecurityIntegrationTest {
     @Test
     void deveBloquearEliminacaoProdutoParaCliente() throws Exception {
 
-        mockMvc.perform(delete("/admin/produtos/1")
+        mockMvc.perform(delete("/admin/products/1")
                         .with(jwt().authorities(
                                 new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_CUSTOMER")
                         )))
@@ -135,7 +135,7 @@ class CatalogSecurityIntegrationTest {
     @Test
     void devePermitirEliminacaoProdutoParaAdministrador() throws Exception {
 
-        mockMvc.perform(delete("/admin/produtos/1")
+        mockMvc.perform(delete("/admin/products/1")
                         .with(jwt().authorities(
                                 new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")
                         )))

@@ -12,7 +12,7 @@ import pt.utp.estg.pp.printhub.service.UserService;
 
 /** Perfil do utilizador com sessão iniciada (RF-003). */
 @RestController
-@RequestMapping("/utilizadores")
+@RequestMapping("/users")
 public class UserController {
 
     private final UserService userService;

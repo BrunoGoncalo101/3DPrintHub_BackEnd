@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 
 @RestController
-@RequestMapping("/admin/cores")
+@RequestMapping("/admin/colors")
 public class AdminColorController {
 
     private final ColorService colorService;

@@ -12,7 +12,7 @@ import pt.utp.estg.pp.printhub.service.MaterialService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/materiais")
+@RequestMapping("/materials")
 public class MaterialController {
 
     private final MaterialService materialService;

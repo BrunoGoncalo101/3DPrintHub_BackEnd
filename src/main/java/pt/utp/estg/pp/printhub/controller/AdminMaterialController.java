@@ -10,7 +10,7 @@ import pt.utp.estg.pp.printhub.service.MaterialService;
 import java.util.NoSuchElementException;
 
 @RestController
-@RequestMapping("/admin/materiais")
+@RequestMapping("/admin/materials")
 public class AdminMaterialController {
 
     private final MaterialService materialService;

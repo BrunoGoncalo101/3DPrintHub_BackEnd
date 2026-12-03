@@ -20,7 +20,7 @@ public class AuthController {
         this.passwordResetService = passwordResetService;
     }
 
-    @PostMapping("/registo")
+    @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);

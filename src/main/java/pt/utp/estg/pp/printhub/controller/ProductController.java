@@ -14,7 +14,7 @@ import pt.utp.estg.pp.printhub.service.ProductService;
 import java.math.BigDecimal;
 
 @RestController
-@RequestMapping("/produtos")
+@RequestMapping("/products")
 public class ProductController {
 
     private final ProductRepository productRepository;
