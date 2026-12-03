@@ -1,6 +1,8 @@
 
 package pt.utp.estg.pp.printhub.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -15,6 +17,7 @@ import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/products")
+@Tag(name = "Catálogo - Produtos", description = "Consulta pública de produtos impressos em 3D")
 public class ProductController {
 
     private final ProductRepository productRepository;
@@ -30,6 +33,7 @@ public class ProductController {
 
     // Listar e pesquisar produtos com filtros e paginação
     @GetMapping
+    @Operation(summary = "Listar produtos", description = "Devolve o catálogo paginado de produtos ativos, com suporte a filtros e pesquisa.")
     public ResponseEntity<Page<ProductDTO>> listProducts(
             @RequestParam(required = false) String texto,
             @RequestParam(required = false) Integer categoriaId,
@@ -69,6 +73,7 @@ public class ProductController {
 
     // Consultar um produto pelo ID
     @GetMapping("/{id}")
+    @Operation(summary = "Consultar produto", description = "Devolve os detalhes completos de um produto específico pelo seu ID.")
     public ResponseEntity<ProductDTO> getProduct(@PathVariable Integer id) {
 
         try {

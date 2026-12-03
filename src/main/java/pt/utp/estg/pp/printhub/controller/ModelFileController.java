@@ -1,5 +1,7 @@
 package pt.utp.estg.pp.printhub.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +19,7 @@ import pt.utp.estg.pp.printhub.service.ModelFileService;
 @CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/files")
+@Tag(name = "Ficheiros 3D e Orçamentos", description = "Upload de modelos 3D (.stl, .3mf, .obj) e cálculo de orçamento")
 public class ModelFileController {
 
     private final ModelFileService service;
@@ -30,6 +33,7 @@ public class ModelFileController {
      * Pedido multipart/form-data com os campos: file, userId.
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Carregar ficheiro 3D", description = "Faz upload de um modelo 3D (.stl, .3mf ou .obj até 50 MB) e regista os metadados do ficheiro.")
     public ResponseEntity<ModelFileResponse> upload(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam("file") MultipartFile file,
@@ -46,6 +50,7 @@ public class ModelFileController {
      */
 
     @GetMapping("/{id}/budget")
+    @Operation(summary = "Calcular orçamento STL", description = "Calcula o peso estimado, tempo e preço de impressão para o ficheiro carregado conforme material, infill e cor.")
     public ResponseEntity<QuoteResponse> getQuote(
             @PathVariable Integer id,
             @RequestParam(defaultValue = "1") Integer materialId,

@@ -1,5 +1,7 @@
 package pt.utp.estg.pp.printhub.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +15,7 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/admin/production")
+@Tag(name = "Admin - Produção", description = "Acompanhamento da fila e estado de produção (só administradores)")
 public class AdminProductionController {
 
     private final CustomRequestService customRequestService;
@@ -22,6 +25,7 @@ public class AdminProductionController {
     }
 
     @GetMapping
+    @Operation(summary = "Consultar fila de produção", description = "Lista os trabalhos e encomendas atualmente em fila ou em curso na produção 3D.")
     public ResponseEntity<List<ProductionQueueItemDTO>> getProductionQueue() {
         return ResponseEntity.ok(customRequestService.getProductionQueue());
     }

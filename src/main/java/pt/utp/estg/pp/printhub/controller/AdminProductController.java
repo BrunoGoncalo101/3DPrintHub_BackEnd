@@ -1,6 +1,8 @@
 
 package pt.utp.estg.pp.printhub.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +13,7 @@ import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/admin/products")
+@Tag(name = "Admin - Produtos", description = "Gestão de produtos do catálogo (só administradores)")
 public class AdminProductController {
 
     private final ProductService productService;
@@ -21,6 +24,7 @@ public class AdminProductController {
 
     // Criar produto
     @PostMapping
+    @Operation(summary = "Criar produto", description = "Adiciona um novo produto impresso em 3D ao catálogo com categoria, preço base e especificações.")
     public ResponseEntity<ProductDTO> createProduct(
             @RequestBody ProductDTO dto) {
 
@@ -41,6 +45,7 @@ public class AdminProductController {
 
     // Editar produto
     @PutMapping("/{id}")
+    @Operation(summary = "Editar produto", description = "Atualiza os dados, preço ou disponibilidade de um produto existente.")
     public ResponseEntity<ProductDTO> updateProduct(
             @PathVariable Integer id,
             @RequestBody ProductDTO dto) {
@@ -60,6 +65,7 @@ public class AdminProductController {
 
     // Desativar produto
     @DeleteMapping("/{id}")
+    @Operation(summary = "Eliminar produto", description = "Remove ou desativa um produto do catálogo público.")
     public ResponseEntity<Void> deleteProduct(
             @PathVariable Integer id) {
 

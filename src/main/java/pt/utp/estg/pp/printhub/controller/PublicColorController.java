@@ -1,5 +1,7 @@
 package pt.utp.estg.pp.printhub.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -12,6 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/colors")
+@Tag(name = "Catálogo - Cores", description = "Consulta pública das cores disponíveis para impressão")
 public class PublicColorController {
 
     private final ColorRepository colorRepository;
@@ -21,6 +24,7 @@ public class PublicColorController {
     }
 
     @GetMapping
+    @Operation(summary = "Listar cores", description = "Devolve todas as cores ativas disponíveis no catálogo, incluindo código hexadecimal e material associado.")
     public List<ColorOptionDTO> listPublicColors(@RequestParam(required = false) Integer materialId) {
         List<Color> colors = (materialId != null)
                 ? colorRepository.findByMaterialIdAndAvailableTrue(materialId)

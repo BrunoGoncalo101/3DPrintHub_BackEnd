@@ -1,6 +1,8 @@
 
 package pt.utp.estg.pp.printhub.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,6 +17,7 @@ import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/admin/colors")
+@Tag(name = "Admin - Cores e Stock", description = "Gestão de cores e controlo de stock de filamento (só administradores)")
 public class AdminColorController {
 
     private final ColorService colorService;
@@ -30,6 +33,7 @@ public class AdminColorController {
 
     // Criar cor
     @PostMapping
+    @Operation(summary = "Criar cor", description = "Regista uma nova cor associada a um material com código hexadecimal e stock inicial.")
     public ResponseEntity<ColorDTO> createColor(
             @RequestBody ColorDTO dto) {
 
@@ -50,6 +54,7 @@ public class AdminColorController {
 
     // Editar cor
     @PutMapping("/{id}")
+    @Operation(summary = "Atualizar cor", description = "Edita o nome, código hexadecimal ou material de uma cor existente.")
     public ResponseEntity<ColorDTO> updateColor(
             @PathVariable Integer id,
             @RequestBody ColorDTO dto) {
@@ -69,6 +74,7 @@ public class AdminColorController {
 
     // Tornar cor indisponível
     @DeleteMapping("/{id}")
+    @Operation(summary = "Desativar cor", description = "Remove ou desativa uma cor do catálogo.")
     public ResponseEntity<Void> deleteColor(
             @PathVariable Integer id) {
 
@@ -84,6 +90,7 @@ public class AdminColorController {
 
     // Consultar stock disponível de uma cor
     @GetMapping("/{id}/stock")
+    @Operation(summary = "Consultar stock da cor", description = "Devolve a quantidade de filamento disponível em gramas para a cor indicada.")
     public ResponseEntity<?> getStock(
             @PathVariable Integer id,
             @RequestParam Integer materialId) {
@@ -113,6 +120,7 @@ public class AdminColorController {
 
     // Adicionar stock a uma cor
     @PatchMapping("/{id}/stock")
+    @Operation(summary = "Atualizar stock da cor", description = "Ajusta ou repõe a quantidade de filamento disponível em gramas para a cor indicada.")
     public ResponseEntity<?> addStock(
             @PathVariable Integer id,
             @RequestParam Integer materialId,

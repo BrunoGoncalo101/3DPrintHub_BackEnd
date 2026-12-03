@@ -1,6 +1,8 @@
 
 package pt.utp.estg.pp.printhub.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +13,7 @@ import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/admin/materials")
+@Tag(name = "Admin - Materiais", description = "Gestão de materiais de impressão (só administradores)")
 public class AdminMaterialController {
 
     private final MaterialService materialService;
@@ -21,6 +24,7 @@ public class AdminMaterialController {
 
     // Criar material
     @PostMapping
+    @Operation(summary = "Criar material", description = "Adiciona um novo material de impressão com densidade e preço por grama.")
     public ResponseEntity<MaterialDTO> createMaterial(
             @RequestBody MaterialDTO dto) {
 
@@ -38,6 +42,7 @@ public class AdminMaterialController {
 
     // Editar material
     @PutMapping("/{id}")
+    @Operation(summary = "Atualizar material", description = "Altera os dados técnicos ou o preço por grama de um material existente.")
     public ResponseEntity<MaterialDTO> updateMaterial(
             @PathVariable Integer id,
             @RequestBody MaterialDTO dto) {
@@ -57,6 +62,7 @@ public class AdminMaterialController {
 
     // Desativar material
     @DeleteMapping("/{id}")
+    @Operation(summary = "Desativar material", description = "Remove ou desativa um material do catálogo público.")
     public ResponseEntity<Void> deleteMaterial(
             @PathVariable Integer id) {
 
