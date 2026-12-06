@@ -1,0 +1,1 @@
+ALTER TABLE encomendas ADD COLUMN nome_convidado VARCHAR(100) NULL;
