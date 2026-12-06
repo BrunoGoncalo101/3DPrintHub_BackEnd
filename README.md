@@ -27,6 +27,11 @@ Projeto da UC Laboratório de Projeto (CTeSP em Desenvolvimento Web e Dispositiv
 | --- | --- | --- |
 | Administrador | `admin@printhub.pt` | `password123` |
 | Cliente | `cliente@printhub.pt` | `password123` |
+| Administrador (dados finais) | `demo.admin@3dprinthub.pt` | `Admin#Demo2026` |
+| Cliente (dados finais) | `demo.cliente1@3dprinthub.pt` | `Cliente1#Demo2026` |
+| Cliente (dados finais) | `demo.cliente2@3dprinthub.pt` | `Cliente2#Demo2026` |
+
+As contas `demo.*` são criadas pela migração `V2026_12_06_1500__dados_demonstracao_finais.sql`, que também acrescenta 18 encomendas em todos os estados (`PENDING_PAYMENT`, `PAID`, `PRINTING`, `COMPLETED`, `SHIPPED` e `CANCELLED`), 3 pedidos personalizados (`PENDING`, `APPROVED` e `REJECTED`), 6 notificações e stock às cores. São contas só de demonstração.
 
 A API está alojada no plano gratuito (F1) do Azure App Service. Depois de cerca de 20 minutos sem pedidos, a aplicação adormece e o primeiro pedido seguinte pode demorar uns 30 segundos a responder.
 
