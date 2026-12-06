@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import pt.utp.estg.pp.printhub.dto.MaterialUnits;
 import pt.utp.estg.pp.printhub.entity.CustomRequest;
 import pt.utp.estg.pp.printhub.model.CustomRequestStatus;
 
@@ -40,4 +41,13 @@ public interface CustomRequestRepository
     );
 
     boolean existsByFileIdAndStatus(Integer fileId, CustomRequestStatus status);
+
+    @Query("""
+            SELECT new pt.utp.estg.pp.printhub.dto.MaterialUnits(m.id, m.name, SUM(r.quantity))
+            FROM CustomRequest r, Material m
+            WHERE m.id = r.materialId
+              AND r.status = :status
+            GROUP BY m.id, m.name
+            """)
+    List<MaterialUnits> unitsByMaterial(@Param("status") CustomRequestStatus status);
 }
