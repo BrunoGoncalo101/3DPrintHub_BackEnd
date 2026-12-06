@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public record GuestOrderRequest(
+        @NotBlank @Size(max = 100) String name,
         @NotBlank @Size(max = 255) String shippingAddress,
         @Email @Size(max = 150) String email,
         @Size(max = 20) String phone,

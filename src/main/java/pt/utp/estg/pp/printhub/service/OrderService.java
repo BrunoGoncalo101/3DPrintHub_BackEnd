@@ -182,6 +182,9 @@ public class OrderService {
 
         for (Order order : orderRepository.search(status, fromTime, toTime)) {
             String customerName = "Convidado";
+            if (order.getGuestName() != null) {
+                customerName = order.getGuestName() + " (convidado)";
+            }
             String customerEmail = order.getGuestEmail();
             if (order.getUser() != null) {
                 customerName = order.getUser().getName();
@@ -229,7 +232,7 @@ public class OrderService {
         return new OrderDetailResponse(toResponse(order), getHistory(orderId));
     }
 
-    // Encomenda de convidado: sem conta, com email e/ou telemóvel, e os produtos vêm no pedido
+    // Encomenda de convidado: sem conta, com nome, email e/ou telemóvel, e os produtos vêm no pedido
     @Transactional
     public OrderResponse createForGuest(GuestOrderRequest request) {
         boolean hasEmail = request.email() != null && !request.email().isBlank();
@@ -241,6 +244,7 @@ public class OrderService {
 
         Order order = new Order();
         order.setShippingAddress(request.shippingAddress());
+        order.setGuestName(request.name().trim());
         if (hasEmail) {
             order.setGuestEmail(request.email().trim());
         }

@@ -32,6 +32,9 @@ public class Order {
     @Column(name = "morada_entrega", nullable = false)
     private String shippingAddress;
 
+    @Column(name = "nome_convidado", length = 100)
+    private String guestName;
+
     @Column(name = "email_convidado", length = 150)
     private String guestEmail;
 
@@ -85,9 +88,13 @@ public class Order {
         this.total = total;
     }
 
-    public BigDecimal getShippingCost() {return shippingCost;}
+    public BigDecimal getShippingCost() {
+        return shippingCost;
+    }
 
-    public void setShippingCost(BigDecimal shippingCost) {this.shippingCost = shippingCost;}
+    public void setShippingCost(BigDecimal shippingCost) {
+        this.shippingCost = shippingCost;
+    }
 
     public String getShippingAddress() {
         return shippingAddress;
@@ -103,6 +110,14 @@ public class Order {
 
     public List<OrderLine> getLines() {
         return lines;
+    }
+
+    public String getGuestName() {
+        return guestName;
+    }
+
+    public void setGuestName(String guestName) {
+        this.guestName = guestName;
     }
 
     public String getGuestEmail() {
