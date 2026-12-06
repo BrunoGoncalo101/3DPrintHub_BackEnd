@@ -27,6 +27,7 @@ import pt.utp.estg.pp.printhub.dto.OrderDetailResponse;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import pt.utp.estg.pp.printhub.dto.AddCartItemRequest;
 import pt.utp.estg.pp.printhub.dto.GuestOrderRequest;
 import pt.utp.estg.pp.printhub.dto.GuestPaymentRequest;
@@ -50,6 +51,7 @@ public class OrderService {
     private final MaterialRepository materialRepository;
     private final ColorRepository colorRepository;
     private final NotificationService notificationService;
+    private final StockService stockService;
 
     public OrderService(OrderRepository orderRepository,
                         CartItemRepository cartItemRepository,
@@ -57,7 +59,9 @@ public class OrderService {
                         OrderStatusHistoryRepository historyRepository,
                         ProductRepository productRepository,
                         MaterialRepository materialRepository,
-                        ColorRepository colorRepository, NotificationService notificationService) {
+                        ColorRepository colorRepository,
+                        NotificationService notificationService,
+                        StockService stockService) {
         this.orderRepository = orderRepository;
         this.cartItemRepository = cartItemRepository;
         this.userRepository = userRepository;
@@ -66,6 +70,7 @@ public class OrderService {
         this.materialRepository = materialRepository;
         this.colorRepository = colorRepository;
         this.notificationService = notificationService;
+        this.stockService = stockService;
     }
 
     // Cria uma encomenda com o que está no carrinho e depois esvazia o carrinho
@@ -94,6 +99,7 @@ public class OrderService {
             line.setColor(item.getColor());
             line.setQuantity(item.getQuantity());
             line.setUnitPrice(item.getProduct().getBasePrice());
+            reserveStock(line);
             order.addLine(line);
 
             BigDecimal subtotal = line.getUnitPrice().multiply(BigDecimal.valueOf(line.getQuantity()));
@@ -129,6 +135,11 @@ public class OrderService {
 
         order.setStatus(next);
         orderRepository.save(order);
+
+        // Encomenda cancelada: o material reservado volta ao stock
+        if (next == OrderStatus.CANCELLED) {
+            releaseStock(order);
+        }
 
         saveHistory(order, current, next, userRepository.getReferenceById(adminId));
 
@@ -232,7 +243,7 @@ public class OrderService {
         return new OrderDetailResponse(toResponse(order), getHistory(orderId));
     }
 
-    // Encomenda de convidado: sem conta, com nome, email e/ou telemóvel, e os produtos vêm no pedido
+    // Encomenda de convidado: sem conta, com email e/ou telemóvel, e os produtos vêm no pedido
     @Transactional
     public OrderResponse createForGuest(GuestOrderRequest request) {
         boolean hasEmail = request.email() != null && !request.email().isBlank();
@@ -277,6 +288,7 @@ public class OrderService {
             line.setColor(color);
             line.setQuantity(item.quantity());
             line.setUnitPrice(product.getBasePrice());
+            reserveStock(line);
             order.addLine(line);
 
             BigDecimal subtotal = line.getUnitPrice().multiply(BigDecimal.valueOf(line.getQuantity()));
@@ -354,6 +366,32 @@ public class OrderService {
         history.setNewStatus(next);
         history.setChangedBy(changedBy);
         historyRepository.save(history);
+    }
+
+    // Reserva o material da linha: peso do produto × quantidade, descontado no stock da cor escolhida
+    private void reserveStock(OrderLine line) {
+        BigDecimal grams = line.getProduct().getWeightGrams()
+                .multiply(BigDecimal.valueOf(line.getQuantity()));
+
+        try {
+            stockService.deductStock(line.getMaterial().getId(), line.getColor().getId(), grams);
+        } catch (IllegalArgumentException | NoSuchElementException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Stock insuficiente para " + line.getProduct().getName()
+                            + " (" + line.getMaterial().getName() + ", " + line.getColor().getName() + ").");
+        }
+
+        line.setGrams(grams);
+    }
+
+    // Devolve ao stock o material reservado em cada linha da encomenda
+    private void releaseStock(Order order) {
+        for (OrderLine line : order.getLines()) {
+            BigDecimal grams = line.getGrams();
+            if (grams != null && grams.compareTo(BigDecimal.ZERO) > 0) {
+                stockService.restoreStock(line.getMaterial().getId(), line.getColor().getId(), grams);
+            }
+        }
     }
 
     // Portes: grátis a partir de 50 €, senão 4,99 €

@@ -39,6 +39,10 @@ public class OrderLine {
     @Column(name = "preco_unitario", nullable = false, precision = 10, scale = 2)
     private BigDecimal unitPrice;
 
+    // Gramas de material reservadas no stock para esta linha (0 nas encomendas antigas)
+    @Column(name = "gramas", nullable = false, precision = 12, scale = 2)
+    private BigDecimal grams = BigDecimal.ZERO;
+
     public OrderLine() {
     }
 
@@ -100,5 +104,13 @@ public class OrderLine {
 
     public void setUnitPrice(BigDecimal unitPrice) {
         this.unitPrice = unitPrice;
+    }
+
+    public BigDecimal getGrams() {
+        return grams;
+    }
+
+    public void setGrams(BigDecimal grams) {
+        this.grams = grams;
     }
 }

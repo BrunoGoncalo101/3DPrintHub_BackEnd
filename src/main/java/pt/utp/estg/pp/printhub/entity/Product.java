@@ -1,4 +1,3 @@
-
 package pt.utp.estg.pp.printhub.entity;
 
 import jakarta.persistence.*;
@@ -46,6 +45,10 @@ public class Product {
 
     @Column(name = "old_price", precision = 10, scale = 2)
     private BigDecimal oldPrice;
+
+    // Material gasto a imprimir uma unidade, em gramas (usado na reserva de stock)
+    @Column(name = "peso_gramas", nullable = false, precision = 10, scale = 2)
+    private BigDecimal weightGrams = new BigDecimal("50.00");
 
     @ManyToOne
     @JoinColumn(name = "categoria_id", nullable = false)
@@ -140,6 +143,9 @@ public class Product {
 
     public BigDecimal getOldPrice() { return oldPrice; }
     public void setOldPrice(BigDecimal oldPrice) { this.oldPrice = oldPrice; }
+
+    public BigDecimal getWeightGrams() { return weightGrams; }
+    public void setWeightGrams(BigDecimal weightGrams) { this.weightGrams = weightGrams; }
 
     //  cores disponíveis
     public Set<Color> getColors() {
