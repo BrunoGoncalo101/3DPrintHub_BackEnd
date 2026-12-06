@@ -1,0 +1,798 @@
+{
+  "info": {
+    "_postman_id": "f649819d-0cb8-42d5-bc07-cc6cfcadbf6d",
+    "name": "3D Print Hub - Validação regras de encomendas",
+    "description": "Valida as regras de negócio das encomendas: transições válidas e proibidas (409), portes (4,99 € / grátis ≥ 50 €), reserva e reposição de stock e histórico. Correr com Run collection, pela ordem.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "52940710",
+    "_collection_link": "https://go.postman.co/collection/52940710-f649819d-0cb8-42d5-bc07-cc6cfcadbf6d?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Login admin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"demo.admin@3dprinthub.pt\",\n  \"password\": \"Admin#Demo2026\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Stock inicial da cor",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('stockInicial', pm.response.json().stockGrams);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/admin/colors/1/stock?materialId=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "colors",
+            "1",
+            "stock"
+          ],
+          "query": [
+            {
+              "key": "materialId",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Encomenda com portes (2 unidades)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const o = pm.response.json();",
+              "pm.collectionVariables.set('orderA', o.id);",
+              "pm.test('Estado inicial PENDING_PAYMENT', () => pm.expect(o.status).to.eql('PENDING_PAYMENT'));",
+              "pm.test('Subtotal abaixo de 50 € paga 4,99 € de portes', () => { pm.expect(o.subtotal).to.be.below(50); pm.expect(o.shippingCost).to.eql(4.99); });",
+              "pm.test('Total = subtotal + portes', () => pm.expect(Number((o.subtotal + o.shippingCost).toFixed(2))).to.eql(o.total));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Validação 114\",\n  \"shippingAddress\": \"Rua da Validação 1, Porto\",\n  \"email\": \"validacao@teste.com\",\n  \"items\": [\n    {\n      \"productId\": 1,\n      \"materialId\": 1,\n      \"colorId\": 1,\n      \"quantity\": 2\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/orders/guest",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders",
+            "guest"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Stock baixou (reserva)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const s = pm.response.json().stockGrams;",
+              "pm.test('Stock desceu depois da encomenda', () => pm.expect(s).to.be.below(Number(pm.collectionVariables.get('stockInicial'))));",
+              "pm.collectionVariables.set('stockDepoisA', s);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/admin/colors/1/stock?materialId=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "colors",
+            "1",
+            "stock"
+          ],
+          "query": [
+            {
+              "key": "materialId",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Transição proibida PENDING_PAYMENT → SHIPPED (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"SHIPPED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/admin/orders/{{orderA}}/state",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "orders",
+            "{{orderA}}",
+            "state"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Pagar (PENDING_PAYMENT → PAID)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Estado PAID', () => pm.expect(pm.response.json().status).to.eql('PAID'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"contact\": \"validacao@teste.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/orders/guest/{{orderA}}/payment",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders",
+            "guest",
+            "{{orderA}}",
+            "payment"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PAID → PRINTING",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"PRINTING\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/admin/orders/{{orderA}}/state",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "orders",
+            "{{orderA}}",
+            "state"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Transição proibida PRINTING → CANCELLED (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CANCELLED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/admin/orders/{{orderA}}/state",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "orders",
+            "{{orderA}}",
+            "state"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "PRINTING → COMPLETED",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/admin/orders/{{orderA}}/state",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "orders",
+            "{{orderA}}",
+            "state"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "COMPLETED → SHIPPED",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Estado SHIPPED', () => pm.expect(pm.response.json().status).to.eql('SHIPPED'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"SHIPPED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/admin/orders/{{orderA}}/state",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "orders",
+            "{{orderA}}",
+            "state"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Transição proibida SHIPPED → PAID (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"PAID\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/admin/orders/{{orderA}}/state",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "orders",
+            "{{orderA}}",
+            "state"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Histórico completo (5 registos)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const h = pm.response.json();",
+              "pm.test('5 mudanças registadas', () => pm.expect(h.length).to.eql(5));",
+              "pm.test('Ordem correta dos estados', () => pm.expect(h.map(x => x.newStatus)).to.eql(['PENDING_PAYMENT','PAID','PRINTING','COMPLETED','SHIPPED']));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/admin/orders/{{orderA}}/history",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "orders",
+            "{{orderA}}",
+            "history"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Encomenda com portes grátis (4 unidades)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const o = pm.response.json();",
+              "pm.collectionVariables.set('orderB', o.id);",
+              "pm.test('Subtotal ≥ 50 € tem portes grátis', () => { pm.expect(o.subtotal).to.be.at.least(50); pm.expect(o.shippingCost).to.eql(0); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Validação 114\",\n  \"shippingAddress\": \"Rua da Validação 1, Porto\",\n  \"email\": \"validacao@teste.com\",\n  \"items\": [\n    {\n      \"productId\": 1,\n      \"materialId\": 1,\n      \"colorId\": 1,\n      \"quantity\": 4\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/orders/guest",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders",
+            "guest"
+          ]
+        },
+        "description": "Assume um preço unitário ≥ 12,50 € no produto 1 (4 unidades ≥ 50 €)."
+      },
+      "response": []
+    },
+    {
+      "name": "Stock antes de cancelar",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('stockAntesCancelar', pm.response.json().stockGrams);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/admin/colors/1/stock?materialId=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "colors",
+            "1",
+            "stock"
+          ],
+          "query": [
+            {
+              "key": "materialId",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Cancelar encomenda (PENDING_PAYMENT → CANCELLED)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CANCELLED\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/admin/orders/{{orderB}}/state",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "orders",
+            "{{orderB}}",
+            "state"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Stock reposto após cancelar",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Stock subiu depois de cancelar', () => pm.expect(pm.response.json().stockGrams).to.be.above(Number(pm.collectionVariables.get('stockAntesCancelar'))));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/admin/colors/1/stock?materialId=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "colors",
+            "1",
+            "stock"
+          ],
+          "query": [
+            {
+              "key": "materialId",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Transição proibida CANCELLED → PAID (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"PAID\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/admin/orders/{{orderB}}/state",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "orders",
+            "{{orderB}}",
+            "state"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "orderA",
+      "value": ""
+    },
+    {
+      "key": "orderB",
+      "value": ""
+    },
+    {
+      "key": "stockInicial",
+      "value": ""
+    },
+    {
+      "key": "stockDepoisA",
+      "value": ""
+    },
+    {
+      "key": "stockAntesCancelar",
+      "value": ""
+    }
+  ]
+}
