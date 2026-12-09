@@ -23,6 +23,13 @@ public interface CustomRequestRepository
             CustomRequestStatus status
     );
 
+    // Obter pedidos por vários estados (ex.: fila de produção PAID e IN_PRODUCTION)
+    List<CustomRequest> findByStatusInOrderByCreatedAtAsc(
+            List<CustomRequestStatus> statuses
+    );
+
+    List<CustomRequest> findByUserIdOrderByCreatedAtDesc(Integer userId);
+
     // Bloquear um pedido durante a aprovação ou rejeição
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM CustomRequest p WHERE p.id = :requestId")

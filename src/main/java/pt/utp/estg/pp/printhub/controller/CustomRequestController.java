@@ -38,8 +38,12 @@ public class CustomRequestController {
 
     @GetMapping
     @Operation(summary = "Listar pedidos personalizados", description = "Devolve os pedidos de impressão à medida do utilizador autenticado (ou todos, se administrador).")
-    public ResponseEntity<List<CustomRequestResponse>> getAll() {
-        return ResponseEntity.ok(service.getAllRequests());
+    public ResponseEntity<List<CustomRequestResponse>> getAll(
+            @AuthenticationPrincipal Jwt jwt,
+            org.springframework.security.core.Authentication authentication) {
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        return ResponseEntity.ok(service.getRequestsForUser(currentUserId(jwt), isAdmin));
     }
 
     @PatchMapping("/{id}/approve")
@@ -56,6 +60,28 @@ public class CustomRequestController {
             @PathVariable Integer id,
             @RequestBody(required = false) RejectCustomRequestDTO dto) throws InvalidFileException {
         return ResponseEntity.ok(service.rejectRequest(id, dto));
+    }
+
+    @PostMapping("/{id}/pay")
+    @Operation(summary = "Pagar pedido personalizado", description = "Regista o pagamento de um pedido personalizado aprovado pelo administrador.")
+    public ResponseEntity<CustomRequestResponse> pay(
+            @PathVariable Integer id,
+            @AuthenticationPrincipal Jwt jwt) throws InvalidFileException {
+        return ResponseEntity.ok(service.payRequest(id, currentUserId(jwt)));
+    }
+
+    @PatchMapping("/{id}/start-production")
+    @Operation(summary = "Iniciar produção", description = "Marca um pedido personalizado pago como em produção.")
+    public ResponseEntity<CustomRequestResponse> startProduction(
+            @PathVariable Integer id) throws InvalidFileException {
+        return ResponseEntity.ok(service.startProduction(id));
+    }
+
+    @PatchMapping("/{id}/complete")
+    @Operation(summary = "Concluir produção", description = "Marca um pedido personalizado em produção como concluído.")
+    public ResponseEntity<CustomRequestResponse> completeProduction(
+            @PathVariable Integer id) throws InvalidFileException {
+        return ResponseEntity.ok(service.completeProduction(id));
     }
 
     private Integer currentUserId(Jwt jwt) {

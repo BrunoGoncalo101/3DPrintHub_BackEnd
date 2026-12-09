@@ -84,7 +84,7 @@ public class CustomRequestService {
         request.setInfillPercent(dto.infillPercent());
         request.setEstimatedPrice(totalEstimatedPrice);
         request.setReservedStockGrams(requiredGrams);
-        request.setUserId(dto.userId());
+        request.setUserId(authenticatedUserId);
         request.setStatus(CustomRequestStatus.PENDING);
 
         // 7. Guardar o pedido
@@ -93,10 +93,102 @@ public class CustomRequestService {
         return CustomRequestResponse.from(saved);
     }
 
+    @Transactional
+    public CustomRequestResponse payRequest(
+            Integer requestId,
+            Integer authenticatedUserId) throws InvalidFileException {
+
+        CustomRequest request = customRequestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(() -> new InvalidFileException(
+                        "Pedido personalizado não encontrado com ID: " + requestId
+                ));
+
+        if (!request.getUserId().equals(authenticatedUserId)) {
+            throw new IllegalStateException(
+                    "Não tens permissão para pagar este pedido."
+            );
+        }
+
+        if (request.getStatus() != CustomRequestStatus.APPROVED) {
+            throw new IllegalStateException(
+                    "Apenas pedidos aprovados podem ser pagos."
+            );
+        }
+
+        request.setStatus(CustomRequestStatus.PAID);
+        CustomRequest saved = customRequestRepository.save(request);
+
+        notificationService.notifyCustomRequestStatusChange(
+                saved.getUserId(),
+                saved.getId(),
+                CustomRequestStatus.PAID,
+                "Pagamento confirmado (" + saved.getFinalPrice() + " €). O teu pedido entrou na fila de produção."
+        );
+
+        return CustomRequestResponse.from(saved);
+    }
+
+    @Transactional
+    public CustomRequestResponse startProduction(Integer requestId) throws InvalidFileException {
+
+        CustomRequest request = customRequestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(() -> new InvalidFileException(
+                        "Pedido personalizado não encontrado com ID: " + requestId
+                ));
+
+        if (request.getStatus() != CustomRequestStatus.PAID) {
+            throw new IllegalStateException(
+                    "Apenas pedidos pagos podem iniciar produção."
+            );
+        }
+
+        request.setStatus(CustomRequestStatus.IN_PRODUCTION);
+        CustomRequest saved = customRequestRepository.save(request);
+
+        notificationService.notifyCustomRequestStatusChange(
+                saved.getUserId(),
+                saved.getId(),
+                CustomRequestStatus.IN_PRODUCTION,
+                "A impressão 3D do teu pedido foi iniciada."
+        );
+
+        return CustomRequestResponse.from(saved);
+    }
+
+    @Transactional
+    public CustomRequestResponse completeProduction(Integer requestId) throws InvalidFileException {
+
+        CustomRequest request = customRequestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(() -> new InvalidFileException(
+                        "Pedido personalizado não encontrado com ID: " + requestId
+                ));
+
+        if (request.getStatus() != CustomRequestStatus.IN_PRODUCTION) {
+            throw new IllegalStateException(
+                    "Apenas pedidos em produção podem ser marcados como concluídos."
+            );
+        }
+
+        request.setStatus(CustomRequestStatus.COMPLETED);
+        request.setFinishedAt(LocalDateTime.now());
+        CustomRequest saved = customRequestRepository.save(request);
+
+        notificationService.notifyCustomRequestStatusChange(
+                saved.getUserId(),
+                saved.getId(),
+                CustomRequestStatus.COMPLETED,
+                "O teu pedido personalizado está concluído e pronto para entrega/levantamento."
+        );
+
+        return CustomRequestResponse.from(saved);
+    }
+
     public List<ProductionQueueItemDTO> getProductionQueue() {
 
         return customRequestRepository
-                .findByStatusOrderByCreatedAtAsc(CustomRequestStatus.APPROVED)
+                .findByStatusInOrderByCreatedAtAsc(
+                        List.of(CustomRequestStatus.PAID, CustomRequestStatus.IN_PRODUCTION)
+                )
                 .stream()
                 .map(req -> {
 
@@ -207,10 +299,12 @@ public class CustomRequestService {
     }
 
 
-    public List<CustomRequestResponse> getAllRequests() {
+    public List<CustomRequestResponse> getRequestsForUser(Integer userId, boolean isAdmin) {
+        List<CustomRequest> requests = isAdmin
+                ? customRequestRepository.findAll()
+                : customRequestRepository.findByUserIdOrderByCreatedAtDesc(userId);
 
-        return customRequestRepository.findAll()
-                .stream()
+        return requests.stream()
                 .map(CustomRequestResponse::from)
                 .toList();
     }

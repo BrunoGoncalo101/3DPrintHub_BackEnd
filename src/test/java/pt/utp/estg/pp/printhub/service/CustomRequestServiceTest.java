@@ -38,7 +38,7 @@ class CustomRequestServiceTest {
     private CustomRequestService service;
 
     @Test
-    @DisplayName("Deve devolver a fila de produção ordenada apenas com pedidos APPROVED")
+    @DisplayName("Deve devolver a fila de produção ordenada com pedidos PAID e IN_PRODUCTION")
     void getProductionQueue_Success() {
         CustomRequest req1 = new CustomRequest();
         req1.setId(10);
@@ -48,14 +48,15 @@ class CustomRequestServiceTest {
         req1.setQuantity(2);
         req1.setInfillPercent(20);
         req1.setFinalPrice(new BigDecimal("15.50"));
-        req1.setStatus(CustomRequestStatus.APPROVED);
+        req1.setStatus(CustomRequestStatus.PAID);
         req1.setCreatedAt(LocalDateTime.now().minusHours(2));
 
         ModelFile file1 = new ModelFile();
         file1.setId(1);
         file1.setOriginalName("suporte_motor.stl");
 
-        when(customRequestRepository.findByStatusOrderByCreatedAtAsc(CustomRequestStatus.APPROVED))
+        when(customRequestRepository.findByStatusInOrderByCreatedAtAsc(
+                List.of(CustomRequestStatus.PAID, CustomRequestStatus.IN_PRODUCTION)))
                 .thenReturn(List.of(req1));
         when(modelFileRepository.findById(1)).thenReturn(Optional.of(file1));
 

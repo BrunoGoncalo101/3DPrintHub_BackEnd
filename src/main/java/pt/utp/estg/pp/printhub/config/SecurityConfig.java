@@ -61,6 +61,7 @@ public class SecurityConfig {
                         ).permitAll()
                         // Administração: só ADMIN
                         .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/custom-requests/**").hasRole("ADMIN")
                         // Tudo o resto exige sessão iniciada
                         .anyRequest().authenticated())
                 // Respostas 401 e 403 no formato comum da API
