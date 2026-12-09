@@ -5,7 +5,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import pt.utp.estg.pp.printhub.dto.*;
 import pt.utp.estg.pp.printhub.exception.InvalidFileException;
 import pt.utp.estg.pp.printhub.service.CustomRequestService;
@@ -26,8 +29,10 @@ public class CustomRequestController {
 
     @PostMapping
     @Operation(summary = "Submeter pedido personalizado", description = "Cria um pedido de impressão 3D à medida associado a um ficheiro carregado e orçamento.")
-    public ResponseEntity<CustomRequestResponse> create(@Valid @RequestBody CreateCustomRequestDTO dto) throws InvalidFileException {
-        CustomRequestResponse response = service.createRequest(dto);
+    public ResponseEntity<CustomRequestResponse> create(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CreateCustomRequestDTO dto) throws InvalidFileException {
+        CustomRequestResponse response = service.createRequest(currentUserId(jwt), dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -52,4 +57,12 @@ public class CustomRequestController {
             @RequestBody(required = false) RejectCustomRequestDTO dto) throws InvalidFileException {
         return ResponseEntity.ok(service.rejectRequest(id, dto));
     }
+
+    private Integer currentUserId(Jwt jwt) {
+        if (jwt == null || jwt.getSubject() == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "É preciso iniciar sessão.");
+        }
+        return Integer.valueOf(jwt.getSubject());
+    }
 }
+

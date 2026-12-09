@@ -41,7 +41,7 @@ public class CustomRequestService {
     }
 
     @Transactional
-    public CustomRequestResponse createRequest(CreateCustomRequestDTO dto)
+    public CustomRequestResponse createRequest(Integer authenticatedUserId, CreateCustomRequestDTO dto)
             throws InvalidFileException {
 
         // 1. Validar a quantidade de peças
@@ -119,20 +119,25 @@ public class CustomRequestService {
                 })
                 .toList();
     }
-
+    @Transactional
     public CustomRequestResponse approveRequest(
             Integer requestId,
             ApproveCustomRequestDTO dto) throws InvalidFileException {
 
-        CustomRequest request = customRequestRepository.findById(requestId)
+        CustomRequest request = customRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new InvalidFileException(
-                        "Pedido personalizado não encontrado com ID: "
-                                + requestId
+                        "Pedido personalizado não encontrado com ID: " + requestId
                 ));
+
+        // Impedir aprovação de pedidos já rejeitados ou já aprovados
+        if (request.getStatus() != CustomRequestStatus.PENDING) {
+            throw new IllegalStateException(
+                    "Apenas pedidos pendentes podem ser aprovados."
+            );
+        }
 
         request.setStatus(CustomRequestStatus.APPROVED);
         request.setFinalPrice(dto.finalPrice());
-
         request.setFinishedAt(LocalDateTime.now());
 
         CustomRequest saved = customRequestRepository.save(request);
