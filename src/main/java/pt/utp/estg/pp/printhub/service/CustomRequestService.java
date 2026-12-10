@@ -1,4 +1,3 @@
-
 package pt.utp.estg.pp.printhub.service;
 
 import org.springframework.stereotype.Service;
@@ -17,6 +16,10 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Serviço responsável pela lógica de negócio dos pedidos de impressão 3D personalizados,
+ * incluindo reserva e reposição preventiva de stock, máquina de estados, fila de produção e notificações.
+ */
 @Service
 public class CustomRequestService {
 
@@ -26,6 +29,15 @@ public class CustomRequestService {
     private final StockService stockService;
     private final NotificationService notificationService;
 
+    /**
+     * Construtor com injeção de dependências do serviço de pedidos personalizados.
+     *
+     * @param customRequestRepository repositório JPA de pedidos personalizados
+     * @param modelFileService        serviço de orçamentação e ficheiros 3D
+     * @param modelFileRepository     repositório de metadados de ficheiros 3D
+     * @param stockService            serviço de gestão e reserva de stock de filamento
+     * @param notificationService     serviço de envio de notificações internas ao cliente
+     */
     public CustomRequestService(
             CustomRequestRepository customRequestRepository,
             ModelFileService modelFileService,
@@ -40,41 +52,44 @@ public class CustomRequestService {
         this.notificationService = notificationService;
     }
 
+    /**
+     * Cria um novo pedido personalizado no estado {@code PENDING}, calculando o orçamento estimado
+     * e descontando preventivamente o filamento necessário ao stock da cor escolhida.
+     *
+     * @param authenticatedUserId identificador do cliente que submete o pedido
+     * @param dto                 dados de criação do pedido personalizado
+     * @return DTO {@link CustomRequestResponse} com os dados do pedido registado
+     * @throws InvalidFileException caso o ficheiro associado não seja encontrado ou seja inválido
+     */
     @Transactional
     public CustomRequestResponse createRequest(Integer authenticatedUserId, CreateCustomRequestDTO dto)
             throws InvalidFileException {
 
-        // 1. Validar a quantidade de peças
         if (dto.quantity() == null || dto.quantity() < 1) {
             throw new IllegalArgumentException(
                     "A quantidade deve ser superior a zero."
             );
         }
 
-        // 2. Calcular o orçamento de uma peça
         QuoteResponse quote = modelFileService.calculateQuote(
                 dto.fileId(),
                 dto.materialId(),
                 dto.infillPercent()
         );
 
-        // 3. Calcular o peso total necessário
         BigDecimal requiredGrams = quote.estimatedWeightGrams()
                 .multiply(BigDecimal.valueOf(dto.quantity()))
                 .setScale(2, RoundingMode.HALF_UP);
 
-        // 4. Validar e descontar o stock da cor selecionada
         stockService.deductStock(
                 dto.materialId(),
                 dto.colorId(),
                 requiredGrams
         );
 
-        // 5. Calcular o preço total estimado
         BigDecimal totalEstimatedPrice = quote.totalPrice()
                 .multiply(BigDecimal.valueOf(dto.quantity()));
 
-        // 6. Criar o pedido personalizado
         CustomRequest request = new CustomRequest();
 
         request.setFileId(dto.fileId());
@@ -87,12 +102,21 @@ public class CustomRequestService {
         request.setUserId(authenticatedUserId);
         request.setStatus(CustomRequestStatus.PENDING);
 
-        // 7. Guardar o pedido
         CustomRequest saved = customRequestRepository.save(request);
 
         return CustomRequestResponse.from(saved);
     }
 
+    /**
+     * Regista o pagamento de um pedido personalizado aprovado ({@code APPROVED} -> {@code PAID}),
+     * colocando-o na fila de produção e notificando o cliente.
+     *
+     * @param requestId           identificador do pedido personalizado
+     * @param authenticatedUserId identificador do utilizador que efetua o pagamento
+     * @return DTO {@link CustomRequestResponse} atualizado
+     * @throws InvalidFileException  caso o pedido não exista
+     * @throws IllegalStateException caso o utilizador não seja o autor ou o pedido não esteja aprovado
+     */
     @Transactional
     public CustomRequestResponse payRequest(
             Integer requestId,
@@ -128,6 +152,14 @@ public class CustomRequestService {
         return CustomRequestResponse.from(saved);
     }
 
+    /**
+     * Avança um pedido pago para o estado {@code IN_PRODUCTION} e notifica o cliente.
+     *
+     * @param requestId identificador do pedido personalizado
+     * @return DTO {@link CustomRequestResponse} atualizado
+     * @throws InvalidFileException  caso o pedido não exista
+     * @throws IllegalStateException caso o pedido não esteja no estado {@code PAID}
+     */
     @Transactional
     public CustomRequestResponse startProduction(Integer requestId) throws InvalidFileException {
 
@@ -155,6 +187,15 @@ public class CustomRequestService {
         return CustomRequestResponse.from(saved);
     }
 
+    /**
+     * Conclui a produção de um pedido em curso ({@code IN_PRODUCTION} -> {@code COMPLETED}),
+     * registando a data de conclusão e notificando o cliente.
+     *
+     * @param requestId identificador do pedido personalizado
+     * @return DTO {@link CustomRequestResponse} atualizado
+     * @throws InvalidFileException  caso o pedido não exista
+     * @throws IllegalStateException caso o pedido não esteja no estado {@code IN_PRODUCTION}
+     */
     @Transactional
     public CustomRequestResponse completeProduction(Integer requestId) throws InvalidFileException {
 
@@ -183,6 +224,12 @@ public class CustomRequestService {
         return CustomRequestResponse.from(saved);
     }
 
+    /**
+     * Obtém a fila de produção ordenada cronologicamente (FIFO) contendo todos os pedidos
+     * nos estados {@code PAID} e {@code IN_PRODUCTION}.
+     *
+     * @return lista ordenada de itens {@link ProductionQueueItemDTO} para fabrico
+     */
     public List<ProductionQueueItemDTO> getProductionQueue() {
 
         return customRequestRepository
@@ -211,6 +258,17 @@ public class CustomRequestService {
                 })
                 .toList();
     }
+
+    /**
+     * Aprova um pedido personalizado pendente ({@code PENDING} -> {@code APPROVED}),
+     * definindo o preço final e notificando o cliente.
+     *
+     * @param requestId identificador do pedido personalizado
+     * @param dto       dados de aprovação com o preço final definido pelo administrador
+     * @return DTO {@link CustomRequestResponse} atualizado
+     * @throws InvalidFileException  caso o pedido não exista
+     * @throws IllegalStateException caso o pedido não esteja no estado {@code PENDING}
+     */
     @Transactional
     public CustomRequestResponse approveRequest(
             Integer requestId,
@@ -221,7 +279,6 @@ public class CustomRequestService {
                         "Pedido personalizado não encontrado com ID: " + requestId
                 ));
 
-        // Impedir aprovação de pedidos já rejeitados ou já aprovados
         if (request.getStatus() != CustomRequestStatus.PENDING) {
             throw new IllegalStateException(
                     "Apenas pedidos pendentes podem ser aprovados."
@@ -244,7 +301,16 @@ public class CustomRequestService {
         return CustomRequestResponse.from(saved);
     }
 
-
+    /**
+     * Rejeita um pedido personalizado pendente ({@code PENDING} -> {@code REJECTED}),
+     * repõe automaticamente o stock de filamento reservado e notifica o cliente com o motivo.
+     *
+     * @param requestId identificador do pedido personalizado
+     * @param dto       dados opcionais com o motivo da rejeição
+     * @return DTO {@link CustomRequestResponse} atualizado
+     * @throws InvalidFileException  caso o pedido não exista
+     * @throws IllegalStateException caso o pedido não esteja no estado {@code PENDING}
+     */
     @Transactional
     public CustomRequestResponse rejectRequest(
             Integer requestId,
@@ -255,14 +321,12 @@ public class CustomRequestService {
                         "Pedido personalizado não encontrado com ID: " + requestId
                 ));
 
-        // Impedir rejeições repetidas e alterações a pedidos aprovados
         if (request.getStatus() != CustomRequestStatus.PENDING) {
             throw new IllegalStateException(
                     "Apenas pedidos pendentes podem ser rejeitados."
             );
         }
 
-        // Devolver o stock reservado, quando existir
         BigDecimal reservedGrams = request.getReservedStockGrams();
 
         if (reservedGrams != null &&
@@ -275,7 +339,6 @@ public class CustomRequestService {
             );
         }
 
-        // Atualizar o estado do pedido
         request.setStatus(CustomRequestStatus.REJECTED);
 
         request.setRejectionReason(
@@ -298,7 +361,13 @@ public class CustomRequestService {
         return CustomRequestResponse.from(saved);
     }
 
-
+    /**
+     * Lista os pedidos personalizados de acordo com o perfil do utilizador.
+     *
+     * @param userId  identificador do utilizador autenticado
+     * @param isAdmin {@code true} se o utilizador possuir perfil de administrador; {@code false} caso contrário
+     * @return lista de pedidos personalizados convertidos em {@link CustomRequestResponse}
+     */
     public List<CustomRequestResponse> getRequestsForUser(Integer userId, boolean isAdmin) {
         List<CustomRequest> requests = isAdmin
                 ? customRequestRepository.findAll()

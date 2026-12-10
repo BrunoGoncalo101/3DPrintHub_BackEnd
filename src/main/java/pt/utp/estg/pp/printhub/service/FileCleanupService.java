@@ -20,6 +20,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Serviço agendado responsável pela política de retenção e eliminação automática
+ * de ficheiros 3D antigos ou órfãos no servidor, em cumprimento do requisito RNF-007.
+ */
 @Service
 public class FileCleanupService {
 
@@ -33,6 +37,12 @@ public class FileCleanupService {
     private final CustomRequestRepository customRequestRepository;
     private final ModelFileRepository modelFileRepository;
 
+    /**
+     * Construtor com injeção de dependências dos repositórios necessários à limpeza.
+     *
+     * @param customRequestRepository repositório de pedidos personalizados
+     * @param modelFileRepository     repositório de metadados de ficheiros 3D
+     */
     public FileCleanupService(CustomRequestRepository customRequestRepository,
                               ModelFileRepository modelFileRepository) {
         this.customRequestRepository = customRequestRepository;
@@ -40,8 +50,10 @@ public class FileCleanupService {
     }
 
     /**
-     * Executa diariamente às 03:00 da manhã para remover ficheiros 3D
-     * associados a pedidos terminados há mais de 30 dias (e ficheiros órfãos antigos).
+     * Executa diariamente às 03:00 da manhã para remover do disco ficheiros 3D
+     * associados a pedidos terminados há mais de 30 dias, bem como ficheiros órfãos antigos.
+     *
+     * @return número total de ficheiros eliminados durante a execução
      */
     @Scheduled(cron = "0 0 3 * * *")
     @Transactional
@@ -51,7 +63,6 @@ public class FileCleanupService {
 
         Set<Integer> candidateFileIds = new HashSet<>();
 
-        // 1. Ficheiros de pedidos terminados (APPROVED ou REJECTED) há mais de 30 dias
         List<CustomRequest> expiredRequests = customRequestRepository.findFinishedBefore(
                 TERMINAL_STATUSES, cutoffDate
         );
@@ -62,7 +73,6 @@ public class FileCleanupService {
         int deletedCount = 0;
 
         for (Integer fileId : candidateFileIds) {
-            // Segurança: nunca apagar se existir outro pedido ainda pendente a usar o mesmo ficheiro
             if (customRequestRepository.existsByFileIdAndStatus(fileId, CustomRequestStatus.PENDING)) {
                 continue;
             }
@@ -75,7 +85,6 @@ public class FileCleanupService {
             }
         }
 
-        // 2. Ficheiros órfãos (sem nenhum pedido associado) enviados há mais de 30 dias
         List<ModelFile> orphanFiles = modelFileRepository.findOrphanFilesCreatedBefore(cutoffDate);
         for (ModelFile orphan : orphanFiles) {
             if (deletePhysicalFileAndMarkDeleted(orphan)) {
@@ -87,6 +96,12 @@ public class FileCleanupService {
         return deletedCount;
     }
 
+    /**
+     * Apaga o ficheiro físico correspondente no disco e regista a data de eliminação (soft delete) na BD.
+     *
+     * @param modelFile entidade do ficheiro 3D a remover
+     * @return {@code true} se a eliminação e atualização tiverem sucesso; {@code false} em caso de erro de I/O
+     */
     private boolean deletePhysicalFileAndMarkDeleted(ModelFile modelFile) {
         try {
             if (modelFile.getFilePath() != null && !modelFile.getFilePath().isBlank()) {

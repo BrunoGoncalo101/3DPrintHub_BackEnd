@@ -7,6 +7,10 @@ import pt.utp.estg.pp.printhub.model.FileFormatConverter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * Entidade JPA que representa os metadados de um modelo 3D carregado por um utilizador,
+ * mapeada na tabela {@code ficheiros_modelo}.
+ */
 @Entity
 @Table(name = "ficheiros_modelo")
 public class ModelFile {
@@ -31,7 +35,7 @@ public class ModelFile {
     @Column(name = "volume_cm3", precision = 10, scale = 2)
     private BigDecimal volumeCm3;
 
-    @Column(name ="dimensao_x", precision = 10, scale = 2)
+    @Column(name = "dimensao_x", precision = 10, scale = 2)
     private BigDecimal dimensionX;
 
     @Column(name = "dimensao_y", precision = 10, scale = 2)
@@ -49,6 +53,9 @@ public class ModelFile {
     @Column(name = "eliminado_em")
     private LocalDateTime deletedAt;
 
+    /**
+     * Inicializa automaticamente a data de criação antes de persistir o registo na base de dados.
+     */
     @PrePersist
     void onCreate() {
         if (createdAt == null) {
@@ -56,99 +63,39 @@ public class ModelFile {
         }
     }
 
-    public Integer getId() {
-        return id;
-    }
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
 
-    public void setId(Integer id) {
-        this.id = id;
-    }
+    public String getOriginalName() { return originalName; }
+    public void setOriginalName(String originalName) { this.originalName = originalName; }
 
-    public String getOriginalName() {
-        return originalName;
-    }
+    public String getFilePath() { return filePath; }
+    public void setFilePath(String filePath) { this.filePath = filePath; }
 
-    public void setOriginalName(String originalName) {
-        this.originalName = originalName;
-    }
+    public Integer getSizeBytes() { return sizeBytes; }
+    public void setSizeBytes(Integer sizeBytes) { this.sizeBytes = sizeBytes; }
 
-    public String getFilePath() {
-        return filePath;
-    }
+    public FileFormat getFormat() { return format; }
+    public void setFormat(FileFormat format) { this.format = format; }
 
-    public void setFilePath(String filePath) {
-        this.filePath = filePath;
-    }
+    public BigDecimal getVolumeCm3() { return volumeCm3; }
+    public void setVolumeCm3(BigDecimal volumeCm3) { this.volumeCm3 = volumeCm3; }
 
-    public Integer getSizeBytes() {
-        return sizeBytes;
-    }
+    public BigDecimal getDimensionX() { return dimensionX; }
+    public void setDimensionX(BigDecimal dimensionX) { this.dimensionX = dimensionX; }
 
-    public void setSizeBytes(Integer sizeBytes) {
-        this.sizeBytes = sizeBytes;
-    }
+    public BigDecimal getDimensionY() { return dimensionY; }
+    public void setDimensionY(BigDecimal dimensionY) { this.dimensionY = dimensionY; }
 
-    public FileFormat getFormat() {
-        return format;
-    }
+    public BigDecimal getDimensionZ() { return dimensionZ; }
+    public void setDimensionZ(BigDecimal dimensionZ) { this.dimensionZ = dimensionZ; }
 
-    public void setFormat(FileFormat format) {
-        this.format = format;
-    }
+    public Integer getUserId() { return userId; }
+    public void setUserId(Integer userId) { this.userId = userId; }
 
-    public BigDecimal getVolumeCm3() {
-        return volumeCm3;
-    }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
-    public void setVolumeCm3(BigDecimal volumeCm3) {
-        this.volumeCm3 = volumeCm3;
-    }
-
-    public BigDecimal getDimensionX() {
-        return dimensionX;
-    }
-
-    public void setDimensionX(BigDecimal dimensionX) {
-        this.dimensionX = dimensionX;
-    }
-
-    public BigDecimal getDimensionY() {
-        return dimensionY;
-    }
-
-    public void setDimensionY(BigDecimal dimensionY) {
-        this.dimensionY = dimensionY;
-    }
-
-    public BigDecimal getDimensionZ() {
-        return dimensionZ;
-    }
-
-    public void setDimensionZ(BigDecimal dimensionZ) {
-        this.dimensionZ = dimensionZ;
-    }
-
-    public Integer getUserId() {
-        return userId;
-    }
-
-    public void setUserId(Integer userId) {
-        this.userId = userId;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getDeletedAt() {
-        return deletedAt;
-    }
-
-    public void setDeletedAt(LocalDateTime deletedAt) {
-        this.deletedAt = deletedAt;
-    }
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 }
