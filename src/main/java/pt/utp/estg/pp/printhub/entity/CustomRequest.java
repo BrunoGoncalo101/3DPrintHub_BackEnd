@@ -6,6 +6,10 @@ import pt.utp.estg.pp.printhub.model.CustomRequestStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * Entidade JPA que representa um pedido de impressão 3D personalizado submetido por um cliente,
+ * mapeada na tabela {@code pedidos_personalizados}.
+ */
 @Entity
 @Table(name = "pedidos_personalizados")
 public class CustomRequest {
@@ -54,6 +58,9 @@ public class CustomRequest {
     @Column(name = "finished_at")
     private LocalDateTime finishedAt;
 
+    /**
+     * Define a data de criação e o estado inicial {@code PENDING} antes da inserção na base de dados.
+     */
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
@@ -62,7 +69,6 @@ public class CustomRequest {
         }
     }
 
-    // Getters e Setters
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
 
@@ -99,19 +105,9 @@ public class CustomRequest {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
-    public BigDecimal getReservedStockGrams() {
-        return reservedStockGrams;
-    }
+    public BigDecimal getReservedStockGrams() { return reservedStockGrams; }
+    public void setReservedStockGrams(BigDecimal reservedStockGrams) { this.reservedStockGrams = reservedStockGrams; }
 
-    public void setReservedStockGrams(BigDecimal reservedStockGrams) {
-        this.reservedStockGrams = reservedStockGrams;
-    }
-
-    public LocalDateTime getFinishedAt() {
-        return finishedAt;
-    }
-
-    public void setFinishedAt(LocalDateTime finishedAt) {
-        this.finishedAt = finishedAt;
-    }
+    public LocalDateTime getFinishedAt() { return finishedAt; }
+    public void setFinishedAt(LocalDateTime finishedAt) { this.finishedAt = finishedAt; }
 }

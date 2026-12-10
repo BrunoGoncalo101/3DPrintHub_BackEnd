@@ -15,23 +15,36 @@ import pt.utp.estg.pp.printhub.repository.NotificationRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Serviço responsável pela geração, consulta e gestão de estado de leitura
+ * das notificações internas enviadas aos clientes da plataforma.
+ */
 @Service
 public class NotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
     private final NotificationRepository notificationRepository;
 
+    /**
+     * Construtor com injeção de dependências do repositório de notificações.
+     *
+     * @param notificationRepository repositório JPA de notificações
+     */
     public NotificationService(NotificationRepository notificationRepository) {
         this.notificationRepository = notificationRepository;
     }
 
     /**
      * Notifica o cliente registado quando o estado de uma encomenda muda.
-     * Falhas internas são capturadas para não reverter a atualização da encomenda.
+     * Eventuais exceções internas são capturadas para não interromper nem reverter o fluxo da encomenda.
+     *
+     * @param userId    identificador do cliente (ignorado se {@code null}, como em encomendas de convidado)
+     * @param orderId   identificador da encomenda atualizada
+     * @param newStatus novo estado atribuído à encomenda
      */
     public void notifyOrderStatusChange(Integer userId, Integer orderId, OrderStatus newStatus) {
         if (userId == null) {
-            return; // Encomenda de convidado (sem conta registada)
+            return;
         }
 
         try {
@@ -46,7 +59,13 @@ public class NotificationService {
     }
 
     /**
-     * Notifica o cliente quando um pedido personalizado é aprovado ou rejeitado.
+     * Notifica o cliente quando o estado de um pedido de impressão personalizado é atualizado
+     * (aprovado, rejeitado, pago, em produção ou concluído).
+     *
+     * @param userId    identificador do cliente proprietário do pedido
+     * @param requestId identificador do pedido personalizado
+     * @param newStatus novo estado do pedido personalizado
+     * @param extraInfo informação adicional opcional (ex.: preço final ou motivo de rejeição)
      */
     public void notifyCustomRequestStatusChange(Integer userId, Integer requestId, CustomRequestStatus newStatus, String extraInfo) {
         if (userId == null) {
@@ -77,6 +96,15 @@ public class NotificationService {
         }
     }
 
+    /**
+     * Persiste uma nova notificação interna não lida na base de dados.
+     *
+     * @param userId      identificador do destinatário
+     * @param title       título resumido da notificação
+     * @param message     conteúdo detalhado da mensagem
+     * @param type        categoria da notificação ({@code ORDER_STATUS} ou {@code CUSTOM_REQUEST_STATUS})
+     * @param referenceId identificador da entidade associada
+     */
     private void createInternalNotification(Integer userId, String title, String message, String type, Integer referenceId) {
         Notification notification = new Notification();
         notification.setUserId(userId);
@@ -91,6 +119,13 @@ public class NotificationService {
         log.info("Notificação enviada ao utilizador {} [{} - ref #{}]", userId, type, referenceId);
     }
 
+    /**
+     * Lista as notificações do utilizador autenticado ordenadas da mais recente para a mais antiga.
+     *
+     * @param userId     identificador do utilizador
+     * @param onlyUnread se {@code true}, devolve apenas as notificações por ler
+     * @return lista de {@link NotificationResponse}
+     */
     @Transactional(readOnly = true)
     public List<NotificationResponse> listMyNotifications(Integer userId, boolean onlyUnread) {
         List<Notification> list = onlyUnread
@@ -100,11 +135,25 @@ public class NotificationService {
         return list.stream().map(NotificationResponse::from).toList();
     }
 
+    /**
+     * Conta o número total de notificações não lidas de um utilizador.
+     *
+     * @param userId identificador do utilizador
+     * @return quantidade de notificações por ler
+     */
     @Transactional(readOnly = true)
     public long countUnread(Integer userId) {
         return notificationRepository.countByUserIdAndReadFalse(userId);
     }
 
+    /**
+     * Marca uma notificação específica como lida, garantindo que pertence ao utilizador indicado.
+     *
+     * @param userId         identificador do utilizador
+     * @param notificationId identificador da notificação
+     * @return DTO {@link NotificationResponse} atualizado
+     * @throws ResponseStatusException com estado 404 (Not Found) se a notificação não existir ou não pertencer ao utilizador
+     */
     @Transactional
     public NotificationResponse markAsRead(Integer userId, Integer notificationId) {
         Notification notification = notificationRepository.findByIdAndUserId(notificationId, userId)
@@ -114,6 +163,11 @@ public class NotificationService {
         return NotificationResponse.from(notificationRepository.save(notification));
     }
 
+    /**
+     * Marca todas as notificações pendentes do utilizador como lidas.
+     *
+     * @param userId identificador do utilizador
+     */
     @Transactional
     public void markAllAsRead(Integer userId) {
         List<Notification> unread = notificationRepository.findByUserIdAndReadFalseOrderByCreatedAtDesc(userId);
@@ -121,6 +175,12 @@ public class NotificationService {
         notificationRepository.saveAll(unread);
     }
 
+    /**
+     * Traduz o valor enumerado de {@link OrderStatus} para texto legível em português.
+     *
+     * @param status estado da encomenda
+     * @return designação em português do estado
+     */
     private String translateOrderStatus(OrderStatus status) {
         return switch (status) {
             case PENDING_PAYMENT -> "A aguardar pagamento";

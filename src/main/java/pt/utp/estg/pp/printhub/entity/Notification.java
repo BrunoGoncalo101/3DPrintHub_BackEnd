@@ -3,6 +3,10 @@ package pt.utp.estg.pp.printhub.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * Entidade JPA que representa uma notificação interna enviada a um utilizador registado,
+ * mapeada na tabela {@code notificacoes}.
+ */
 @Entity
 @Table(name = "notificacoes")
 public class Notification {
@@ -32,6 +36,9 @@ public class Notification {
     @Column(name = "criada_em", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    /**
+     * Construtor padrão exigido pela especificação JPA.
+     */
     public Notification() {
     }
 

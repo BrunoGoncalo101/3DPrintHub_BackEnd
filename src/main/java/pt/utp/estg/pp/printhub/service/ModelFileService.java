@@ -1,4 +1,3 @@
-
 package pt.utp.estg.pp.printhub.service;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -24,6 +23,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
 
+/**
+ * Serviço responsável pela validação, armazenamento físico, análise geométrica
+ * de ficheiros 3D (.stl, .3mf, .obj) e cálculo dinâmico de orçamentos de impressão.
+ */
 @Service
 public class ModelFileService {
 
@@ -35,6 +38,14 @@ public class ModelFileService {
     private final MaterialRepository materialRepository;
     private final StockService stockService;
 
+    /**
+     * Construtor com injeção de dependências e configuração da diretoria de uploads.
+     *
+     * @param repository         repositório de metadados de ficheiros 3D
+     * @param uploadPath         caminho base configurado para armazenamento físico no disco
+     * @param materialRepository repositório de materiais de impressão
+     * @param stockService       serviço de validação de stock de filamento
+     */
     public ModelFileService(
             ModelFileRepository repository,
             @Value("${app.uploads.dir}") String uploadPath,
@@ -48,8 +59,13 @@ public class ModelFileService {
     }
 
     /**
-     * Valida o ficheiro, guarda-o em uploads/
-     * e regista-o na base de dados.
+     * Valida o ficheiro 3D submetido, guarda-o no sistema de ficheiros local com nome único (UUID),
+     * extrai automaticamente o volume e dimensões (no caso de modelos .stl) e persiste os metadados na BD.
+     *
+     * @param file   ficheiro 3D enviado pelo utilizador
+     * @param userId identificador do utilizador proprietário do ficheiro
+     * @return entidade {@link ModelFile} persistida na base de dados
+     * @throws InvalidFileException caso o ficheiro seja vazio, exceda 50 MB, tenha formato inválido ou malha corrompida
      */
     public ModelFile save(MultipartFile file, Integer userId)
             throws InvalidFileException {
@@ -149,8 +165,15 @@ public class ModelFileService {
     }
 
     /**
-     * Calcula o orçamento estimado com base
-     * no volume do ficheiro e no material escolhido.
+     * Calcula o orçamento estimado de impressão (peso em gramas e preço total em euros)
+     * com base no volume do ficheiro .stl, na densidade/preço do material e no preenchimento (infill).
+     *
+     * @param fileId        identificador do ficheiro 3D
+     * @param materialId    identificador do material selecionado
+     * @param infillPercent percentagem de preenchimento interno (entre 10 e 100)
+     * @return DTO {@link QuoteResponse} com os valores calculados
+     * @throws InvalidFileException     caso o ficheiro não exista ou não tenha volume calculado (ex.: .obj/.3mf)
+     * @throws IllegalArgumentException caso o material seja inexistente/inativo ou o infill esteja fora do intervalo
      */
     public QuoteResponse calculateQuote(
             Integer fileId,
@@ -194,10 +217,7 @@ public class ModelFileService {
         double volume = modelFile.getVolumeCm3().doubleValue();
         double infillFactor = infillPercent / 100.0;
 
-        // Peso (g) = Volume (cm3) * Densidade (g/cm3) * Infill
         double weightGrams = volume * densityGcm3 * infillFactor;
-
-        // Preço (€) = Peso (g) * Preço por grama (€/g)
         double price = weightGrams * pricePerGram;
 
         BigDecimal estimatedWeight = BigDecimal.valueOf(weightGrams)
@@ -219,10 +239,14 @@ public class ModelFileService {
     }
 
     /**
-     * Valida se existe stock suficiente para
-     * produzir a quantidade de peças pretendida.
+     * Valida preventivamente se existe stock de filamento suficiente para produzir
+     * a quantidade total de peças solicitada, sem efetuar desconto no inventário.
      *
-     * Esta operação não desconta stock.
+     * @param materialId           identificador do material
+     * @param colorId              identificador da cor
+     * @param estimatedWeightGrams peso estimado de uma unidade em gramas
+     * @param quantity             número de unidades pretendidas
+     * @throws IllegalArgumentException caso a quantidade ou o peso sejam inválidos, ou o stock seja insuficiente
      */
     public void validateQuoteStock(
             Integer materialId,
@@ -254,7 +278,11 @@ public class ModelFileService {
     }
 
     /**
-     * Guarda o ficheiro na pasta uploads/.
+     * Grava fisicamente o fluxo de bytes do ficheiro na diretoria de destino.
+     *
+     * @param file       ficheiro recebido via multipart
+     * @param targetPath caminho absoluto normalizado no servidor
+     * @throws FileStorageException caso ocorra um erro de escrita em disco
      */
     private void saveToDisk(MultipartFile file, Path targetPath) {
 
@@ -274,7 +302,9 @@ public class ModelFileService {
     }
 
     /**
-     * Apaga o ficheiro caso ocorra um erro.
+     * Remove silenciosamente um ficheiro do disco em caso de falha posterior durante o registo.
+     *
+     * @param path caminho do ficheiro a eliminar
      */
     private void deleteQuietly(Path path) {
 
@@ -287,7 +317,11 @@ public class ModelFileService {
     }
 
     /**
-     * Extrai apenas o nome do ficheiro e valida o tamanho.
+     * Sanitiza o nome original do ficheiro, removendo prefixos de diretoria e validando o comprimento máximo.
+     *
+     * @param fileName nome original enviado pelo cliente
+     * @return nome limpo e seguro do ficheiro
+     * @throws InvalidFileException caso o nome seja vazio ou exceda 255 caracteres
      */
     private static String sanitizeFileName(String fileName)
             throws InvalidFileException {
