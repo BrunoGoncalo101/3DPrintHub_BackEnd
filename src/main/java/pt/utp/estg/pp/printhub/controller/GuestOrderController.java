@@ -1,6 +1,7 @@
 package pt.utp.estg.pp.printhub.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -28,12 +29,14 @@ public class GuestOrderController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Criar encomenda como convidado",
-            description = "Sem sessão iniciada. É obrigatório indicar um email ou um telemóvel. "
-                    + "Os produtos vêm no pedido (o carrinho do convidado fica no front-end).")
+            description = "Sem sessão iniciada. São obrigatórios o nome, a morada e um contacto (email ou telemóvel). "
+                    + "Os produtos vêm no pedido (o carrinho do convidado fica no front-end). "
+                    + "O filamento necessário é reservado no stock e os portes são calculados como numa encomenda normal.")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Encomenda criada"),
-            @ApiResponse(responseCode = "400", description = "Sem contacto, sem produtos, quantidade inválida ou cor de outro material"),
-            @ApiResponse(responseCode = "404", description = "Produto, material ou cor não encontrados")
+            @ApiResponse(responseCode = "201", description = "Encomenda criada (estado PENDING_PAYMENT)"),
+            @ApiResponse(responseCode = "400", description = "Sem nome ou contacto, sem produtos, quantidade inválida ou cor de outro material"),
+            @ApiResponse(responseCode = "404", description = "Produto, material ou cor não encontrados"),
+            @ApiResponse(responseCode = "409", description = "Stock insuficiente para um dos produtos (nada é guardado)")
     })
     public OrderResponse create(@Valid @RequestBody GuestOrderRequest request) {
         return orderService.createForGuest(request);
@@ -41,14 +44,16 @@ public class GuestOrderController {
 
     @PostMapping("/{id}/payment")
     @Operation(summary = "Pagar encomenda de convidado (simulado)",
-            description = "É preciso indicar o email ou o telemóvel usado na encomenda.")
+            description = "É preciso indicar o email ou o telemóvel usado na encomenda. "
+                    + "Marca a encomenda como paga (PENDING_PAYMENT → PAID). Não há cobrança real.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Encomenda paga"),
             @ApiResponse(responseCode = "400", description = "Contacto em falta"),
             @ApiResponse(responseCode = "404", description = "Encomenda não existe ou o contacto não corresponde"),
             @ApiResponse(responseCode = "409", description = "A encomenda já não está por pagar")
     })
-    public OrderResponse pay(@PathVariable Integer id,
+    public OrderResponse pay(@Parameter(description = "Id da encomenda", example = "1")
+                             @PathVariable Integer id,
                              @Valid @RequestBody GuestPaymentRequest request) {
         return orderService.payAsGuest(id, request);
     }

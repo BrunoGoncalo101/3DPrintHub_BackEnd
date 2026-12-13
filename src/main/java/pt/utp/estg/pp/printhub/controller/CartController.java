@@ -1,6 +1,9 @@
 package pt.utp.estg.pp.printhub.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -25,7 +28,12 @@ public class CartController {
     }
 
     @GetMapping
-    @Operation(summary = "Ver o carrinho", description = "Devolve os itens do carrinho e o total.")
+    @Operation(summary = "Ver o carrinho",
+            description = "Devolve os itens do carrinho do cliente, o subtotal de cada linha e o total.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Carrinho (pode vir vazio)"),
+            @ApiResponse(responseCode = "401", description = "Sem sessão iniciada")
+    })
     public CartResponse getCart(@AuthenticationPrincipal Jwt jwt) {
         return cartService.getCart(currentUserId(jwt));
     }
@@ -33,15 +41,45 @@ public class CartController {
     @PostMapping("/items")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Adicionar ao carrinho",
-            description = "Se o produto já estiver no carrinho com o mesmo material e cor, soma a quantidade (máx. 10).")
+            description = "Se o produto já estiver no carrinho com o mesmo material e cor, soma a quantidade (máx. 10). "
+                    + "A cor tem de pertencer ao material escolhido.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Item adicionado; devolve o carrinho atualizado"),
+            @ApiResponse(responseCode = "400", description = "Quantidade inválida, total acima de 10 ou cor de outro material"),
+            @ApiResponse(responseCode = "401", description = "Sem sessão iniciada"),
+            @ApiResponse(responseCode = "404", description = "Produto (ou produto inativo), material ou cor não encontrados")
+    })
     public CartResponse addItem(@AuthenticationPrincipal Jwt jwt,
                                 @Valid @RequestBody AddCartItemRequest request) {
         return cartService.addItem(currentUserId(jwt), request);
     }
 
+    @PatchMapping("/items/{id}")
+    @Operation(summary = "Alterar quantidade",
+            description = "Muda a quantidade de um item do carrinho do próprio cliente (1 a 10).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Quantidade alterada; devolve o carrinho atualizado"),
+            @ApiResponse(responseCode = "400", description = "Quantidade em falta ou fora do intervalo 1 a 10"),
+            @ApiResponse(responseCode = "401", description = "Sem sessão iniciada"),
+            @ApiResponse(responseCode = "404", description = "Item não existe ou pertence a outro cliente")
+    })
+    public CartResponse updateQuantity(@AuthenticationPrincipal Jwt jwt,
+                                       @Parameter(description = "Id do item do carrinho", example = "1")
+                                       @PathVariable Integer id,
+                                       @Valid @RequestBody UpdateCartItemRequest request) {
+        return cartService.updateQuantity(currentUserId(jwt), id, request);
+    }
+
     @DeleteMapping("/items/{id}")
-    @Operation(summary = "Remover do carrinho", description = "Remove um item do carrinho do próprio cliente.")
+    @Operation(summary = "Remover do carrinho",
+            description = "Remove um item do carrinho do próprio cliente.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Item removido; devolve o carrinho atualizado"),
+            @ApiResponse(responseCode = "401", description = "Sem sessão iniciada"),
+            @ApiResponse(responseCode = "404", description = "Item não existe ou pertence a outro cliente")
+    })
     public CartResponse removeItem(@AuthenticationPrincipal Jwt jwt,
+                                   @Parameter(description = "Id do item do carrinho", example = "1")
                                    @PathVariable Integer id) {
         return cartService.removeItem(currentUserId(jwt), id);
     }
@@ -52,13 +90,5 @@ public class CartController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "É preciso iniciar sessão.");
         }
         return Integer.valueOf(jwt.getSubject());
-    }
-
-    @PatchMapping("/items/{id}")
-    @Operation(summary = "Alterar quantidade", description = "Muda a quantidade de um item do carrinho (1 a 10).")
-    public CartResponse updateQuantity(@AuthenticationPrincipal Jwt jwt,
-                                       @PathVariable Integer id,
-                                       @Valid @RequestBody UpdateCartItemRequest request) {
-        return cartService.updateQuantity(currentUserId(jwt), id, request);
     }
 }
