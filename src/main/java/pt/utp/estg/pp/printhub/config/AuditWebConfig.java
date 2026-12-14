@@ -21,6 +21,6 @@ public class AuditWebConfig implements WebMvcConfigurer {
         registry.addInterceptor(new AdminAuditInterceptor(auditServiceProvider))
                 .addPathPatterns("/admin/**")
                 // Estes já têm registo detalhado no próprio service, ou são só de leitura
-                .excludePathPatterns("/admin/utilizadores/**", "/admin/audit-logs/**");
+                .excludePathPatterns("/admin/users/**", "/admin/audit-logs/**");
     }
 }
