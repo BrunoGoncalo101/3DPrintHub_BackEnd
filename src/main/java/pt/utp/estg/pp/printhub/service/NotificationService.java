@@ -78,7 +78,7 @@ public class NotificationService {
 
             if (newStatus == CustomRequestStatus.APPROVED) {
                 title = "Pedido Personalizado #" + requestId + " Aprovado";
-                message = "O seu pedido de impressão personalizada #" + requestId + " foi aprovado e entrou na fila de produção."
+                message = "O seu pedido de impressão personalizada #" + requestId + " foi aprovado. Já pode fazer o pagamento em \"Os meus pedidos\"."
                         + (extraInfo != null ? " " + extraInfo : "");
             } else if (newStatus == CustomRequestStatus.REJECTED) {
                 title = "Pedido Personalizado #" + requestId + " Rejeitado";
@@ -86,7 +86,7 @@ public class NotificationService {
                         + (extraInfo != null ? " Motivo: " + extraInfo : "");
             } else {
                 title = "Atualização do Pedido #" + requestId;
-                message = "O estado do seu pedido personalizado #" + requestId + " mudou para: " + newStatus + ".";
+                message = "O estado do seu pedido personalizado #" + requestId + " mudou para: " + translateCustomRequestStatus(newStatus) + ".";
             }
 
             createInternalNotification(userId, title, message, "CUSTOM_REQUEST_STATUS", requestId);
@@ -181,6 +181,18 @@ public class NotificationService {
      * @param status estado da encomenda
      * @return designação em português do estado
      */
+    // NOVO: nome do estado do pedido personalizado em português (em vez de PAID, IN_PRODUCTION...)
+    private String translateCustomRequestStatus(CustomRequestStatus status) {
+        return switch (status) {
+            case PENDING -> "Pendente";
+            case APPROVED -> "Aprovado";
+            case REJECTED -> "Rejeitado";
+            case PAID -> "Pago";
+            case IN_PRODUCTION -> "Em produção";
+            case COMPLETED -> "Concluído";
+        };
+    }
+
     private String translateOrderStatus(OrderStatus status) {
         return switch (status) {
             case PENDING_PAYMENT -> "A aguardar pagamento";
