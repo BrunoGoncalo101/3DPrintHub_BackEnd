@@ -4,6 +4,10 @@ package pt.utp.estg.pp.printhub.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 
+/**
+ * Entidade JPA que representa um material de impressão 3D (tabela {@code materiais}),
+ * com preço por grama, densidade e características técnicas.
+ */
 @Entity
 @Table(name = "materiais")
 public class Material {

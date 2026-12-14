@@ -11,6 +11,10 @@ import pt.utp.estg.pp.printhub.service.MaterialService;
 
 import java.util.NoSuchElementException;
 
+/**
+ * Controlador REST de gestão de materiais de impressão, sob o caminho {@code /admin/materials}.
+ * <p>Reservado a administradores.</p>
+ */
 @RestController
 @RequestMapping("/admin/materials")
 @Tag(name = "Admin - Materiais", description = "Gestão de materiais de impressão (só administradores)")
@@ -23,6 +27,12 @@ public class AdminMaterialController {
     }
 
     // Criar material
+    /**
+     * Cria um novo material.
+     *
+     * @param dto dados do material (nome, preço por grama e densidade são obrigatórios)
+     * @return {@code 201} com o material criado, ou {@code 400} se os dados forem inválidos ou o nome já existir
+     */
     @PostMapping
     @Operation(summary = "Criar material", description = "Adiciona um novo material de impressão com densidade e preço por grama.")
     public ResponseEntity<MaterialDTO> createMaterial(
@@ -41,6 +51,14 @@ public class AdminMaterialController {
     }
 
     // Editar material
+    /**
+     * Atualiza um material existente.
+     *
+     * @param id  identificador do material
+     * @param dto novos dados do material
+     * @return {@code 200} com o material atualizado; {@code 404} se não existir;
+     *         {@code 400} se os dados forem inválidos ou o nome já existir noutro material
+     */
     @PutMapping("/{id}")
     @Operation(summary = "Atualizar material", description = "Altera os dados técnicos ou o preço por grama de um material existente.")
     public ResponseEntity<MaterialDTO> updateMaterial(
@@ -61,6 +79,12 @@ public class AdminMaterialController {
     }
 
     // Desativar material
+    /**
+     * Desativa um material, sem o apagar da base de dados.
+     *
+     * @param id identificador do material
+     * @return {@code 204} se o material foi desativado, ou {@code 404} se não existir
+     */
     @DeleteMapping("/{id}")
     @Operation(summary = "Desativar material", description = "Remove ou desativa um material do catálogo público.")
     public ResponseEntity<Void> deleteMaterial(

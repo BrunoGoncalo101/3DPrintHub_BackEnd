@@ -11,6 +11,10 @@ import pt.utp.estg.pp.printhub.service.ProductService;
 
 import java.util.NoSuchElementException;
 
+/**
+ * Controlador REST de gestão de produtos, sob o caminho {@code /admin/products}.
+ * <p>Reservado a administradores.</p>
+ */
 @RestController
 @RequestMapping("/admin/products")
 @Tag(name = "Admin - Produtos", description = "Gestão de produtos do catálogo (só administradores)")
@@ -23,6 +27,13 @@ public class AdminProductController {
     }
 
     // Criar produto
+    /**
+     * Cria um novo produto.
+     *
+     * @param dto dados do produto a criar
+     * @return {@code 201} com o produto criado; {@code 404} se a categoria não existir;
+     *         {@code 400} se os dados forem inválidos
+     */
     @PostMapping
     @Operation(summary = "Criar produto", description = "Adiciona um novo produto impresso em 3D ao catálogo com categoria, preço base e especificações.")
     public ResponseEntity<ProductDTO> createProduct(
@@ -44,6 +55,14 @@ public class AdminProductController {
     }
 
     // Editar produto
+    /**
+     * Atualiza um produto existente.
+     *
+     * @param id  identificador do produto
+     * @param dto novos dados do produto
+     * @return {@code 200} com o produto atualizado; {@code 404} se o produto ou a categoria não existirem;
+     *         {@code 400} se os dados forem inválidos
+     */
     @PutMapping("/{id}")
     @Operation(summary = "Editar produto", description = "Atualiza os dados, preço ou disponibilidade de um produto existente.")
     public ResponseEntity<ProductDTO> updateProduct(
@@ -64,6 +83,12 @@ public class AdminProductController {
     }
 
     // Desativar produto
+    /**
+     * Desativa um produto. O produto não é apagado da base de dados, apenas deixa de aparecer no catálogo.
+     *
+     * @param id identificador do produto
+     * @return {@code 204} se o produto foi desativado, ou {@code 404} se não existir
+     */
     @DeleteMapping("/{id}")
     @Operation(summary = "Eliminar produto", description = "Remove ou desativa um produto do catálogo público.")
     public ResponseEntity<Void> deleteProduct(

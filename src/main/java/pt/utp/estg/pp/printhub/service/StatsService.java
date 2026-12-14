@@ -21,11 +21,22 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Serviço que calcula as estatísticas de administração.
+ * <p>Uma venda conta como tal quando a encomenda está paga, em impressão, concluída ou enviada.
+ * As consultas são só de leitura.</p>
+ */
 @Service
 public class StatsService {
 
+    /**
+     * Limite máximo de materiais que {@link #topMaterials(int)} pode devolver.
+     */
     static final int MAX_MATERIALS_LIMIT = 50;
 
+    /**
+     * Estados de encomenda considerados vendas.
+     */
     private static final List<OrderStatus> SALE_STATUSES = List.of(
             OrderStatus.PAID,
             OrderStatus.PRINTING,
@@ -45,11 +56,22 @@ public class StatsService {
         this.customRequestRepository = customRequestRepository;
     }
 
+    /**
+     * Calcula o total vendido e o número de encomendas por mês.
+     *
+     * @return vendas por mês, do mais antigo para o mais recente (pode vir vazia)
+     */
     @Transactional(readOnly = true)
     public List<MonthlySalesResponse> salesByMonth() {
         return orderRepository.salesByMonth(SALE_STATUSES);
     }
 
+    /**
+     * Conta as encomendas em cada estado.
+     * <p>Os estados sem encomendas aparecem com zero.</p>
+     *
+     * @return um elemento por estado de encomenda
+     */
     @Transactional(readOnly = true)
     public List<OrderStatusCountResponse> ordersByStatus() {
         Map<OrderStatus, Long> counts = new EnumMap<>(OrderStatus.class);
@@ -68,6 +90,15 @@ public class StatsService {
         return result;
     }
 
+    /**
+     * Calcula os materiais mais utilizados.
+     * <p>Soma as unidades das encomendas contadas como venda com as dos pedidos personalizados aprovados,
+     * ordena por total decrescente e, em caso de empate, pelo nome do material.</p>
+     *
+     * @param limit número máximo de materiais a devolver, entre 1 e {@value #MAX_MATERIALS_LIMIT}
+     * @return materiais mais utilizados (pode vir vazia)
+     * @throws org.springframework.web.server.ResponseStatusException com estado 400 se o limite estiver fora do intervalo
+     */
     @Transactional(readOnly = true)
     public List<MaterialUsageResponse> topMaterials(int limit) {
         if (limit < 1 || limit > MAX_MATERIALS_LIMIT) {

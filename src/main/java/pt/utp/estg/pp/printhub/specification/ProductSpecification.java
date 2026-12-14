@@ -12,8 +12,25 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Critérios de pesquisa dinâmica de produtos, usados na listagem do catálogo.
+ */
 public class ProductSpecification {
 
+    /**
+     * Constrói a especificação de pesquisa de produtos.
+     * <p>Só considera produtos ativos. Os filtros a {@code null} (ou o texto em branco) são ignorados.
+     * O texto procura no nome e na descrição, sem distinguir maiúsculas de minúsculas. Filtrar por material
+     * ou por cor obriga a que o produto tenha uma cor correspondente, sem devolver produtos repetidos.</p>
+     *
+     * @param texto       texto a procurar no nome ou na descrição
+     * @param categoriaId identificador da categoria
+     * @param materialId  identificador do material das cores do produto
+     * @param corId       identificador da cor
+     * @param precoMin    preço base mínimo (inclusive)
+     * @param precoMax    preço base máximo (inclusive)
+     * @return especificação a passar ao repositório
+     */
     public static Specification<Product> withFilters(
             String texto,
             Integer categoriaId,

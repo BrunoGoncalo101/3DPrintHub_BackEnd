@@ -12,6 +12,9 @@ import pt.utp.estg.pp.printhub.repository.ColorRepository;
 
 import java.util.List;
 
+/**
+ * Controlador REST público das cores de filamento disponíveis, sob o caminho {@code /colors}.
+ */
 @RestController
 @RequestMapping("/colors")
 @Tag(name = "Catálogo - Cores", description = "Consulta pública das cores disponíveis para impressão")
@@ -23,6 +26,14 @@ public class PublicColorController {
         this.colorRepository = colorRepository;
     }
 
+    /**
+     * Lista as cores disponíveis, opcionalmente filtradas por material.
+     * <p>Cada cor devolve o identificador, o nome, o código hexadecimal e o material a que pertence.
+     * Cores marcadas como indisponíveis não aparecem.</p>
+     *
+     * @param materialId identificador do material; se for omitido, devolve as cores de todos os materiais
+     * @return lista de opções de cor
+     */
     @GetMapping
     @Operation(summary = "Listar cores", description = "Devolve todas as cores ativas disponíveis no catálogo, incluindo código hexadecimal e material associado.")
     public List<ColorOptionDTO> listPublicColors(@RequestParam(required = false) Integer materialId) {

@@ -5,6 +5,11 @@ import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * Entidade JPA que representa um produto do catálogo (tabela {@code produtos}).
+ * <p>Pertence a uma {@link Category}, tem um conjunto de {@link Color} disponíveis e um peso em gramas
+ * que serve para reservar stock de filamento.</p>
+ */
 @Entity
 @Table(name = "produtos")
 public class Product {

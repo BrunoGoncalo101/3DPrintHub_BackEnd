@@ -9,6 +9,10 @@ import pt.utp.estg.pp.printhub.repository.CategoryRepository;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+/**
+ * Serviço com a lógica de negócio das categorias de produtos.
+ * <p>As categorias nunca são apagadas: a remoção limita-se a desativá-las.</p>
+ */
 @Service
 public class CategoryService {
 
@@ -18,6 +22,11 @@ public class CategoryService {
         this.categoryRepository = categoryRepository;
     }
 
+    /**
+     * Lista todas as categorias.
+     *
+     * @return lista de categorias, ativas e inativas
+     */
     public List<CategoryDTO> listCategories() {
         return categoryRepository.findAll()
                 .stream()
@@ -25,6 +34,14 @@ public class CategoryService {
                 .toList();
     }
 
+    /**
+     * Cria uma categoria ativa.
+     * <p>O nome é limpo de espaços nas extremidades e não pode repetir-se, ignorando maiúsculas e minúsculas.</p>
+     *
+     * @param name nome da categoria
+     * @return a categoria criada
+     * @throws IllegalArgumentException se o nome estiver vazio ou já existir uma categoria com esse nome
+     */
     public CategoryDTO createCategory(String name) {
 
         if (name == null || name.isBlank()) {
@@ -51,6 +68,15 @@ public class CategoryService {
     }
 
 
+    /**
+     * Atualiza o nome de uma categoria e, se vier indicado, o seu estado.
+     *
+     * @param id          identificador da categoria
+     * @param categoryDTO novos dados da categoria
+     * @return a categoria atualizada
+     * @throws java.util.NoSuchElementException se a categoria não existir
+     * @throws IllegalArgumentException se o nome estiver vazio ou já pertencer a outra categoria
+     */
     public CategoryDTO updateCategory(Integer id, CategoryDTO categoryDTO) {
 
 
@@ -92,6 +118,12 @@ public class CategoryService {
     }
 
 
+    /**
+     * Desativa uma categoria.
+     *
+     * @param id identificador da categoria
+     * @throws java.util.NoSuchElementException se a categoria não existir
+     */
     public void deleteCategory(Integer id) {
 
         Category category = categoryRepository.findById(id)
@@ -106,6 +138,12 @@ public class CategoryService {
 
 
 
+    /**
+     * Converte uma entidade {@link Category} em {@link CategoryDTO}.
+     *
+     * @param category entidade a converter
+     * @return o DTO correspondente
+     */
     private CategoryDTO toDTO(Category category) {
         return new CategoryDTO(
                 category.getId(),
