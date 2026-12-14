@@ -142,11 +142,11 @@ No arranque, o Flyway aplica automaticamente as migrações em falta. A aplicaç
 
 ### 4. Testar no Swagger
 
-1. `POST /auth/registo` para criar uma conta.
+1. `POST /auth/register` para criar uma conta.
 2. `POST /auth/login` e copiar o valor de `token` da resposta.
 3. Carregar em **Authorize** no topo do Swagger e colar o token.
 
-Para tornar uma conta administradora:
+Para tornar uma conta administradora, um administrador usa `PATCH /admin/users/{id}/profile` com o perfil `ADMIN`. Numa base de dados sem nenhum administrador, o primeiro tem de ser criado em SQL:
 
 ```sql
 UPDATE utilizadores SET perfil = 'ADMIN' WHERE email = '<email>';
@@ -206,8 +206,8 @@ Regras da equipa:
 
 ## Segurança
 
-- Rotas públicas: Swagger, `/auth/**` (registo, login e recuperação da palavra-passe) e `GET` do catálogo (`/produtos`, `/categorias`, `/materiais`, `/cores`, `/images`).
-- `/admin/**`: só administradores.
+- Rotas públicas: Swagger, `/auth/**` (registo, login e recuperação da palavra-passe), `GET` do catálogo (`/products`, `/categories`, `/materials`, `/colors`, `/images`) e compra como convidado (`POST /orders/guest`).
+- `/admin/**` e a aprovação, rejeição e produção dos pedidos personalizados (`PATCH /custom-requests/**`): só administradores.
 - Restantes rotas: exigem sessão iniciada (cabeçalho `Authorization: Bearer <token>`).
 - Contas bloqueadas por um administrador recebem `403` no login e em todos os pedidos, mesmo com um token válido.
 - As ações de escrita em `/admin/**` ficam registadas na auditoria (`GET /admin/audit-logs`).
