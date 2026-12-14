@@ -38,6 +38,13 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+/**
+ * Testes unitários de {@link OrderService} (JUnit 5 + Mockito).
+ * <p>
+ * Os repositórios e os serviços de stock e de notificações são substituídos por mocks.
+ * Cobrem o cálculo de portes, a reserva e a falta de stock, as transições de estado,
+ * a reposição de stock ao cancelar, o pagamento e a validação do contacto do convidado.
+ */
 @ExtendWith(MockitoExtension.class)
 class OrderServiceTest {
 

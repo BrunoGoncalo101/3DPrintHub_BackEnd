@@ -16,6 +16,12 @@ import pt.utp.estg.pp.printhub.dto.CartResponse;
 import pt.utp.estg.pp.printhub.dto.UpdateCartItemRequest;
 import pt.utp.estg.pp.printhub.service.CartService;
 
+/**
+ * Controlador REST do carrinho de compras ({@code /cart}).
+ * <p>
+ * Só pode ser usado por clientes com sessão iniciada: o cliente é identificado
+ * pelo token JWT, por isso cada um só acede ao seu próprio carrinho.
+ */
 @RestController
 @RequestMapping("/cart")
 @Tag(name = "Carrinho", description = "Gerir o carrinho do cliente com sessão iniciada")
@@ -23,10 +29,21 @@ public class CartController {
 
     private final CartService cartService;
 
+    /**
+     * Construtor com injeção de dependências.
+     *
+     * @param cartService serviço com a lógica do carrinho
+     */
     public CartController(CartService cartService) {
         this.cartService = cartService;
     }
 
+    /**
+     * Devolve o carrinho do cliente ({@code GET /cart}).
+     *
+     * @param jwt token do utilizador com sessão iniciada
+     * @return itens do carrinho e total
+     */
     @GetMapping
     @Operation(summary = "Ver o carrinho",
             description = "Devolve os itens do carrinho do cliente, o subtotal de cada linha e o total.")
@@ -38,6 +55,13 @@ public class CartController {
         return cartService.getCart(currentUserId(jwt));
     }
 
+    /**
+     * Adiciona um produto ao carrinho ({@code POST /cart/items}). Responde 201.
+     *
+     * @param jwt token do utilizador com sessão iniciada
+     * @param request produto, material, cor e quantidade
+     * @return carrinho atualizado
+     */
     @PostMapping("/items")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Adicionar ao carrinho",
@@ -54,6 +78,14 @@ public class CartController {
         return cartService.addItem(currentUserId(jwt), request);
     }
 
+    /**
+     * Altera a quantidade de um item do carrinho ({@code PATCH /cart/items/{id}}).
+     *
+     * @param jwt token do utilizador com sessão iniciada
+     * @param id      identificador do item do carrinho
+     * @param request nova quantidade
+     * @return carrinho atualizado
+     */
     @PatchMapping("/items/{id}")
     @Operation(summary = "Alterar quantidade",
             description = "Muda a quantidade de um item do carrinho do próprio cliente (1 a 10).")
@@ -70,6 +102,13 @@ public class CartController {
         return cartService.updateQuantity(currentUserId(jwt), id, request);
     }
 
+    /**
+     * Remove um item do carrinho ({@code DELETE /cart/items/{id}}).
+     *
+     * @param jwt token do utilizador com sessão iniciada
+     * @param id identificador do item do carrinho
+     * @return carrinho atualizado
+     */
     @DeleteMapping("/items/{id}")
     @Operation(summary = "Remover do carrinho",
             description = "Remove um item do carrinho do próprio cliente.")
@@ -84,7 +123,13 @@ public class CartController {
         return cartService.removeItem(currentUserId(jwt), id);
     }
 
-    /** Lê o id do utilizador a partir do token. Sem token, responde 401. */
+    /**
+     * Lê o identificador do utilizador a partir do token.
+     *
+     * @param jwt token do utilizador
+     * @return identificador do utilizador
+     * @throws ResponseStatusException 401 se não houver token
+     */
     private Integer currentUserId(Jwt jwt) {
         if (jwt == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "É preciso iniciar sessão.");

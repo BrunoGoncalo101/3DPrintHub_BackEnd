@@ -9,6 +9,16 @@ import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
+/**
+ * Dados de uma encomenda feita sem conta (convidado).
+ * É obrigatório indicar pelo menos um contacto: email ou telefone.
+ *
+ * @param name            nome de quem encomenda
+ * @param shippingAddress morada de entrega
+ * @param email           email de contacto (opcional se houver telefone)
+ * @param phone           telefone de contacto (opcional se houver email)
+ * @param items           produtos a encomendar (1 a 20 linhas)
+ */
 @Schema(description = "Dados de uma encomenda feita sem conta (convidado). É obrigatório indicar email ou telefone.")
 public record GuestOrderRequest(
         @Schema(description = "Nome de quem encomenda", example = "João Silva", maxLength = 100)

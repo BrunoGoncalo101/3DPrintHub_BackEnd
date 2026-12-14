@@ -20,6 +20,11 @@ import pt.utp.estg.pp.printhub.service.OrderService;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * Controlador REST de gestão de encomendas pelo administrador ({@code /admin/orders}).
+ * <p>
+ * Só acessível a utilizadores com o perfil {@code ADMIN} (regra definida na configuração de segurança).
+ */
 @RestController
 @RequestMapping("/admin/orders")
 @Tag(name = "Admin - Encomendas", description = "Gestão de encomendas (só administradores)")
@@ -27,10 +32,23 @@ public class AdminOrderController {
 
     private final OrderService orderService;
 
+    /**
+     * Construtor com injeção de dependências.
+     *
+     * @param orderService serviço com a lógica das encomendas
+     */
     public AdminOrderController(OrderService orderService) {
         this.orderService = orderService;
     }
 
+    /**
+     * Lista todas as encomendas, com filtros opcionais ({@code GET /admin/orders}).
+     *
+     * @param estado filtrar por estado (opcional)
+     * @param de     data inicial, inclusive (opcional)
+     * @param ate    data final, inclusive (opcional)
+     * @return resumo das encomendas, da mais recente para a mais antiga
+     */
     @GetMapping
     @Operation(summary = "Listar encomendas",
             description = "Lista todas as encomendas, da mais recente para a mais antiga. "
@@ -52,6 +70,15 @@ public class AdminOrderController {
         return orderService.searchForAdmin(estado, de, ate);
     }
 
+    /**
+     * Muda o estado de uma encomenda ({@code PATCH /admin/orders/{id}/state}).
+     * Ao cancelar, o filamento reservado volta ao stock.
+     *
+     * @param jwt     token do administrador (para registar quem fez a mudança)
+     * @param id      identificador da encomenda
+     * @param request novo estado
+     * @return encomenda atualizada
+     */
     @PatchMapping("/{id}/state")
     @Operation(summary = "Mudar estado da encomenda",
             description = "Transições permitidas: PENDING_PAYMENT → PAID ou CANCELLED; PAID → PRINTING ou CANCELLED; "
@@ -74,6 +101,12 @@ public class AdminOrderController {
         return orderService.changeStatus(id, adminId, request);
     }
 
+    /**
+     * Devolve o histórico de estados de uma encomenda ({@code GET /admin/orders/{id}/history}).
+     *
+     * @param id identificador da encomenda
+     * @return mudanças de estado, da mais antiga para a mais recente
+     */
     @GetMapping("/{id}/history")
     @Operation(summary = "Ver histórico da encomenda",
             description = "Lista todas as mudanças de estado, da mais antiga para a mais recente.")

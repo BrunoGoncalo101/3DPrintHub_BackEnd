@@ -38,11 +38,27 @@ import pt.utp.estg.pp.printhub.repository.ColorRepository;
 import pt.utp.estg.pp.printhub.repository.MaterialRepository;
 import pt.utp.estg.pp.printhub.repository.ProductRepository;
 
+/**
+ * Serviço com a lógica de negócio das encomendas e dos pagamentos.
+ * <p>
+ * Responsável por:
+ * <ul>
+ * <li>criar encomendas a partir do carrinho do cliente ou como convidado;</li>
+ * <li>calcular os portes ({@code 4,99 €} abaixo de {@code 50 €}, gratuitos a partir daí);</li>
+ * <li>reservar o filamento no stock ao criar e devolvê-lo ao cancelar;</li>
+ * <li>simular o pagamento e validar as mudanças de estado ({@link OrderStatus#canChangeTo(OrderStatus)});</li>
+ * <li>registar o histórico de estados e notificar o cliente com conta.</li>
+ * </ul>
+ */
 @Service
 public class OrderService {
 
+    /** Valor dos portes quando a encomenda não atinge o mínimo para portes grátis. */
     private static final BigDecimal SHIPPING_COST = new BigDecimal("4.99");
+
+    /** Valor dos produtos a partir do qual os portes são gratuitos. */
     private static final BigDecimal FREE_SHIPPING_FROM = new BigDecimal("50.00");
+
     private final OrderRepository orderRepository;
     private final CartItemRepository cartItemRepository;
     private final UserRepository userRepository;
@@ -53,6 +69,19 @@ public class OrderService {
     private final NotificationService notificationService;
     private final StockService stockService;
 
+    /**
+     * Construtor com injeção de dependências.
+     *
+     * @param orderRepository     repositório das encomendas
+     * @param cartItemRepository  repositório dos itens do carrinho
+     * @param userRepository      repositório dos utilizadores
+     * @param historyRepository   repositório do histórico de estados
+     * @param productRepository   repositório dos produtos
+     * @param materialRepository  repositório dos materiais
+     * @param colorRepository     repositório das cores
+     * @param notificationService serviço de notificações internas ao cliente
+     * @param stockService        serviço de gestão do stock de filamento
+     */
     public OrderService(OrderRepository orderRepository,
                         CartItemRepository cartItemRepository,
                         UserRepository userRepository,
@@ -73,7 +102,20 @@ public class OrderService {
         this.stockService = stockService;
     }
 
-    // Cria uma encomenda com o que está no carrinho e depois esvazia o carrinho
+    /**
+     * Cria uma encomenda com os itens do carrinho do cliente, reserva o filamento necessário,
+     * calcula os portes e o total, regista o primeiro estado no histórico e esvazia o carrinho.
+     * A encomenda fica no estado {@link OrderStatus#PENDING_PAYMENT}.
+     * <p>
+     * Corre numa única transação: se alguma linha falhar (por exemplo, por falta de stock),
+     * nada é gravado e o carrinho mantém-se.
+     *
+     * @param userId  identificador do cliente
+     * @param request morada de entrega
+     * @return encomenda criada
+     * @throws ResponseStatusException 400 se o carrinho estiver vazio ou um produto já não estiver disponível;
+     *                                 409 se não houver stock suficiente
+     */
     @Transactional
     public OrderResponse createFromCart(Integer userId, CreateOrderRequest request) {
         List<CartItem> cartItems = cartItemRepository.findByUserId(userId);
@@ -119,7 +161,17 @@ public class OrderService {
         return toResponse(saved);
     }
 
-    // O admin muda o estado de uma encomenda (só se a transição for permitida)
+    /**
+     * Muda o estado de uma encomenda (operação do administrador), se a transição for permitida.
+     * Ao cancelar, o filamento reservado volta ao stock. A mudança fica no histórico
+     * e o cliente com conta é notificado.
+     *
+     * @param orderId identificador da encomenda
+     * @param adminId identificador do administrador que faz a mudança
+     * @param request novo estado
+     * @return encomenda atualizada
+     * @throws ResponseStatusException 404 se a encomenda não existir; 409 se a transição não for permitida
+     */
     @Transactional
     public OrderResponse changeStatus(Integer orderId, Integer adminId, UpdateOrderStatusRequest request) {
         Order order = orderRepository.findById(orderId)
@@ -150,7 +202,16 @@ public class OrderService {
         return toResponse(order);
     }
 
-    // Pagamento simulado: o cliente paga a sua encomenda (passa de PENDING_PAYMENT para PAID)
+    /**
+     * Simula o pagamento de uma encomenda do cliente ({@code PENDING_PAYMENT} → {@code PAID}).
+     * Não há cobrança real. A mudança fica no histórico e o cliente é notificado.
+     *
+     * @param userId  identificador do cliente
+     * @param orderId identificador da encomenda
+     * @return encomenda paga
+     * @throws ResponseStatusException 404 se a encomenda não existir ou for de outro cliente;
+     *                                 409 se já não estiver por pagar
+     */
     @Transactional
     public OrderResponse pay(Integer userId, Integer orderId) {
         Order order = orderRepository.findByIdAndUserId(orderId, userId)
@@ -172,7 +233,16 @@ public class OrderService {
         return toResponse(order);
     }
 
-    // Lista de encomendas para o admin, com filtros opcionais por estado e por datas
+    /**
+     * Lista as encomendas para o administrador, com filtros opcionais por estado e por datas.
+     * As encomendas de convidado aparecem como "&lt;nome&gt; (convidado)".
+     *
+     * @param status estado pretendido, ou {@code null} para todos
+     * @param from   data inicial (inclusive), ou {@code null}
+     * @param to     data final (inclusive), ou {@code null}
+     * @return resumo das encomendas, da mais recente para a mais antiga
+     * @throws ResponseStatusException 400 se a data inicial for depois da data final
+     */
     @Transactional(readOnly = true)
     public List<AdminOrderSummaryResponse> searchForAdmin(OrderStatus status, LocalDate from, LocalDate to) {
         if (from != null && to != null && from.isAfter(to)) {
@@ -216,7 +286,12 @@ public class OrderService {
         return result;
     }
 
-    // Lista as encomendas do cliente, da mais recente para a mais antiga
+    /**
+     * Lista as encomendas do cliente, da mais recente para a mais antiga.
+     *
+     * @param userId identificador do cliente
+     * @return resumo das encomendas (pode vir vazio)
+     */
     @Transactional(readOnly = true)
     public List<CustomerOrderSummaryResponse> listMine(Integer userId) {
         List<CustomerOrderSummaryResponse> result = new ArrayList<>();
@@ -234,7 +309,14 @@ public class OrderService {
         return result;
     }
 
-    // Detalhe de uma encomenda do cliente: linhas, total e histórico de estados
+    /**
+     * Devolve o detalhe de uma encomenda do cliente: linhas, portes, total e histórico de estados.
+     *
+     * @param userId  identificador do cliente
+     * @param orderId identificador da encomenda
+     * @return detalhe da encomenda
+     * @throws ResponseStatusException 404 se a encomenda não existir ou for de outro cliente
+     */
     @Transactional(readOnly = true)
     public OrderDetailResponse getMine(Integer userId, Integer orderId) {
         Order order = orderRepository.findByIdAndUserId(orderId, userId)
@@ -243,7 +325,17 @@ public class OrderService {
         return new OrderDetailResponse(toResponse(order), getHistory(orderId));
     }
 
-    // Encomenda de convidado: sem conta, com email e/ou telemóvel, e os produtos vêm no pedido
+    /**
+     * Cria uma encomenda sem conta (convidado). Os produtos vêm no pedido, porque o carrinho
+     * do convidado fica no frontend. Reserva o filamento, calcula os portes e o total.
+     * A encomenda fica no estado {@link OrderStatus#PENDING_PAYMENT}.
+     *
+     * @param request nome, morada, contacto (email e/ou telefone) e produtos
+     * @return encomenda criada
+     * @throws ResponseStatusException 400 se não houver contacto ou a cor não pertencer ao material;
+     *                                 404 se um produto, material ou cor não existir;
+     *                                 409 se não houver stock suficiente
+     */
     @Transactional
     public OrderResponse createForGuest(GuestOrderRequest request) {
         boolean hasEmail = request.email() != null && !request.email().isBlank();
@@ -306,7 +398,16 @@ public class OrderService {
         return toResponse(saved);
     }
 
-    // Pagamento simulado do convidado: tem de indicar o email ou o telemóvel usado na encomenda
+    /**
+     * Simula o pagamento de uma encomenda de convidado ({@code PENDING_PAYMENT} → {@code PAID}).
+     * O convidado tem de indicar o mesmo email ou telefone usado na criação.
+     *
+     * @param orderId identificador da encomenda
+     * @param request contacto do convidado
+     * @return encomenda paga
+     * @throws ResponseStatusException 404 se a encomenda não existir, não for de convidado ou o contacto não corresponder;
+     *                                 409 se já não estiver por pagar
+     */
     @Transactional
     public OrderResponse payAsGuest(Integer orderId, GuestPaymentRequest request) {
         Order order = orderRepository.findById(orderId)
@@ -332,7 +433,13 @@ public class OrderService {
         return toResponse(order);
     }
 
-    // Devolve todas as mudanças de estado de uma encomenda, da mais antiga para a mais recente
+    /**
+     * Devolve todas as mudanças de estado de uma encomenda, da mais antiga para a mais recente.
+     *
+     * @param orderId identificador da encomenda
+     * @return histórico de estados
+     * @throws ResponseStatusException 404 se a encomenda não existir
+     */
     @Transactional(readOnly = true)
     public List<OrderStatusHistoryResponse> getHistory(Integer orderId) {
         if (!orderRepository.existsById(orderId)) {
@@ -358,7 +465,14 @@ public class OrderService {
         return result;
     }
 
-    // Grava uma linha no histórico (usado ao criar e ao mudar o estado)
+    /**
+     * Grava um registo no histórico de estados (usado ao criar a encomenda e ao mudar o estado).
+     *
+     * @param order     encomenda
+     * @param previous  estado anterior, ou {@code null} na criação
+     * @param next      novo estado
+     * @param changedBy quem fez a mudança, ou {@code null} se foi um convidado
+     */
     private void saveHistory(Order order, OrderStatus previous, OrderStatus next, User changedBy) {
         OrderStatusHistory history = new OrderStatusHistory();
         history.setOrder(order);
@@ -368,7 +482,13 @@ public class OrderService {
         historyRepository.save(history);
     }
 
-    // Reserva o material da linha: peso do produto × quantidade, descontado no stock da cor escolhida
+    /**
+     * Reserva o filamento de uma linha: peso do produto × quantidade, descontado no stock
+     * da cor e do material escolhidos. As gramas reservadas ficam guardadas na linha.
+     *
+     * @param line linha da encomenda
+     * @throws ResponseStatusException 409 se não houver stock suficiente
+     */
     private void reserveStock(OrderLine line) {
         BigDecimal grams = line.getProduct().getWeightGrams()
                 .multiply(BigDecimal.valueOf(line.getQuantity()));
@@ -384,7 +504,11 @@ public class OrderService {
         line.setGrams(grams);
     }
 
-    // Devolve ao stock o material reservado em cada linha da encomenda
+    /**
+     * Devolve ao stock o filamento reservado em cada linha da encomenda (usado ao cancelar).
+     *
+     * @param order encomenda cancelada
+     */
     private void releaseStock(Order order) {
         for (OrderLine line : order.getLines()) {
             BigDecimal grams = line.getGrams();
@@ -394,7 +518,12 @@ public class OrderService {
         }
     }
 
-    // Portes: grátis a partir de 50 €, senão 4,99 €
+    /**
+     * Calcula os portes: gratuitos a partir de 50 €, senão 4,99 €.
+     *
+     * @param itemsTotal soma dos produtos da encomenda
+     * @return valor dos portes
+     */
     private BigDecimal calculateShipping(BigDecimal itemsTotal) {
         if (itemsTotal.compareTo(FREE_SHIPPING_FROM) >= 0) {
             return BigDecimal.ZERO;
@@ -402,6 +531,13 @@ public class OrderService {
         return SHIPPING_COST;
     }
 
+    /**
+     * Converte uma encomenda no DTO devolvido pela API, calculando o subtotal de cada linha
+     * e o subtotal dos produtos.
+     *
+     * @param order encomenda
+     * @return DTO com os dados da encomenda e as linhas
+     */
     private OrderResponse toResponse(Order order) {
         List<OrderLineResponse> lines = new ArrayList<>();
         BigDecimal itemsTotal = BigDecimal.ZERO;
