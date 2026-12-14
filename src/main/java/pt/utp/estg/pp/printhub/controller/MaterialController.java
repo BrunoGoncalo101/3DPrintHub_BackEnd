@@ -13,6 +13,9 @@ import pt.utp.estg.pp.printhub.service.MaterialService;
 
 import java.util.List;
 
+/**
+ * Controlador REST público dos materiais de impressão, sob o caminho {@code /materials}.
+ */
 @RestController
 @RequestMapping("/materials")
 @Tag(name = "Catálogo - Materiais", description = "Consulta pública de materiais disponíveis (PLA, PETG, ABS, etc.)")
@@ -24,6 +27,11 @@ public class MaterialController {
         this.materialService = materialService;
     }
 
+    /**
+     * Lista os materiais de impressão, cada um com as respetivas cores disponíveis.
+     *
+     * @return lista de materiais
+     */
     @GetMapping
     @Operation(summary = "Listar materiais", description = "Devolve os materiais de impressão disponíveis, respetivos preços por grama e cores associadas.")
     public List<MaterialDTO> listMaterials() {

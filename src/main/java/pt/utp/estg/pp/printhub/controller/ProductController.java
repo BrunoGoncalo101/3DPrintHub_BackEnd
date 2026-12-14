@@ -15,6 +15,11 @@ import pt.utp.estg.pp.printhub.service.ProductService;
 
 import java.math.BigDecimal;
 
+/**
+ * Controlador REST público do catálogo de produtos.
+ * <p>Expõe a listagem paginada com filtros e a consulta de um produto por identificador,
+ * sob o caminho {@code /products}. Só são devolvidos produtos ativos.</p>
+ */
 @RestController
 @RequestMapping("/products")
 @Tag(name = "Catálogo - Produtos", description = "Consulta pública de produtos impressos em 3D")
@@ -32,6 +37,21 @@ public class ProductController {
     }
 
     // Listar e pesquisar produtos com filtros e paginação
+    /**
+     * Lista os produtos ativos com filtros opcionais e paginação.
+     * <p>Todos os filtros são opcionais e combinam-se entre si. A pesquisa por texto procura no nome e na descrição.</p>
+     *
+     * @param texto       texto a procurar no nome ou na descrição do produto
+     * @param categoriaId identificador da categoria
+     * @param materialId  identificador do material (produtos que tenham cores desse material)
+     * @param corId       identificador da cor
+     * @param precoMin    preço base mínimo (inclusive)
+     * @param precoMax    preço base máximo (inclusive)
+     * @param page        número da página, a começar em 0 (por defeito 0)
+     * @param size        tamanho da página, entre 1 e 100 (por defeito 10)
+     * @return {@code 200} com a página de produtos; {@code 400} se a página for negativa, o tamanho
+     *         estiver fora de 1 a 100, algum preço for negativo ou o preço mínimo for superior ao máximo
+     */
     @GetMapping
     @Operation(summary = "Listar produtos", description = "Devolve o catálogo paginado de produtos ativos, com suporte a filtros e pesquisa.")
     public ResponseEntity<Page<ProductDTO>> listProducts(
@@ -72,6 +92,12 @@ public class ProductController {
 
 
     // Consultar um produto pelo ID
+    /**
+     * Devolve um produto pelo seu identificador.
+     *
+     * @param id identificador do produto
+     * @return {@code 200} com o produto, ou {@code 404} se não existir
+     */
     @GetMapping("/{id}")
     @Operation(summary = "Consultar produto", description = "Devolve os detalhes completos de um produto específico pelo seu ID.")
     public ResponseEntity<ProductDTO> getProduct(@PathVariable Integer id) {

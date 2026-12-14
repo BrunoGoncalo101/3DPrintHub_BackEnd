@@ -14,6 +14,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import pt.utp.estg.pp.printhub.specification.ProductSpecification;
 
+/**
+ * Serviço com a lógica de negócio dos produtos do catálogo.
+ * <p>Trata a pesquisa com filtros e paginação, a criação, a edição e a desativação de produtos.
+ * Os produtos nunca são apagados.</p>
+ */
 @Service
 public class ProductService {
 
@@ -29,6 +34,18 @@ public class ProductService {
     }
 
     // Pesquisar produtos com filtros e paginação
+    /**
+     * Pesquisa produtos ativos com filtros opcionais e paginação.
+     *
+     * @param texto       texto a procurar no nome ou na descrição
+     * @param categoriaId identificador da categoria
+     * @param materialId  identificador do material das cores do produto
+     * @param corId       identificador da cor
+     * @param precoMin    preço base mínimo (inclusive)
+     * @param precoMax    preço base máximo (inclusive)
+     * @param pageable    paginação e ordenação
+     * @return página de produtos que cumprem os filtros
+     */
     public Page<ProductDTO> searchProducts(
             String texto,
             Integer categoriaId,
@@ -53,6 +70,13 @@ public class ProductService {
         return products.map(this::toDTO);
     }
     // ver o produto pelo ID
+    /**
+     * Devolve um produto pelo seu identificador.
+     *
+     * @param id identificador do produto
+     * @return o produto encontrado
+     * @throws java.util.NoSuchElementException se o produto não existir
+     */
     public ProductDTO getProductById(Integer id) {
 
         Product product = productRepository.findById(id)
@@ -64,6 +88,16 @@ public class ProductService {
     }
 
     // Criar produto
+    /**
+     * Cria um produto ativo.
+     * <p>Se não vierem indicados, o material fica {@code PLA}, a avaliação {@code 4.80},
+     * o número de avaliações {@code 12} e a altura de camada {@code 0.20}.</p>
+     *
+     * @param dto dados do produto
+     * @return o produto criado
+     * @throws java.util.NoSuchElementException se a categoria não existir
+     * @throws IllegalArgumentException se os dados forem inválidos ou a categoria estiver inativa
+     */
     public ProductDTO createProduct(ProductDTO dto) {
 
         validateProduct(dto);
@@ -91,6 +125,17 @@ public class ProductService {
     }
 
     // Editar produto
+    /**
+     * Atualiza um produto.
+     * <p>O nome, a descrição, o preço, a imagem, as dimensões, a categoria e o preço antigo são sempre atualizados.
+     * Os restantes campos só mudam quando vêm preenchidos.</p>
+     *
+     * @param id  identificador do produto
+     * @param dto novos dados do produto
+     * @return o produto atualizado
+     * @throws java.util.NoSuchElementException se o produto ou a categoria não existirem
+     * @throws IllegalArgumentException se os dados forem inválidos ou a categoria estiver inativa
+     */
     public ProductDTO updateProduct(Integer id, ProductDTO dto) {
 
         Product product = productRepository.findById(id)
@@ -124,6 +169,12 @@ public class ProductService {
     }
 
     // Desativar produto
+    /**
+     * Desativa um produto.
+     *
+     * @param id identificador do produto
+     * @throws java.util.NoSuchElementException se o produto não existir
+     */
     public void deleteProduct(Integer id) {
 
         Product product = productRepository.findById(id)
@@ -137,6 +188,14 @@ public class ProductService {
     }
 
     // Validar os dados recebidos
+    /**
+     * Valida os dados de um produto.
+     * <p>O nome é obrigatório (máximo 150 caracteres), a descrição tem no máximo 500 caracteres,
+     * o preço tem de ser superior a zero e respeitar {@code DECIMAL(10,2)}, e a categoria é obrigatória.</p>
+     *
+     * @param dto dados a validar
+     * @throws IllegalArgumentException se algum dos dados for inválido
+     */
     private void validateProduct(ProductDTO dto) {
 
         if (dto == null) {
@@ -187,6 +246,14 @@ public class ProductService {
     }
 
     // Procurar categoria válida
+    /**
+     * Procura uma categoria e confirma que está ativa.
+     *
+     * @param categoryId identificador da categoria
+     * @return a categoria encontrada
+     * @throws java.util.NoSuchElementException se a categoria não existir
+     * @throws IllegalArgumentException se a categoria estiver inativa
+     */
     private Category findActiveCategory(Integer categoryId) {
 
         Category category = categoryRepository.findById(categoryId)
@@ -204,6 +271,12 @@ public class ProductService {
     }
 
     // Converter entidade para DTO
+    /**
+     * Converte um {@link Product} em {@link ProductDTO}.
+     *
+     * @param product entidade a converter
+     * @return o DTO correspondente
+     */
     private ProductDTO toDTO(Product product) {
 
         return new ProductDTO(

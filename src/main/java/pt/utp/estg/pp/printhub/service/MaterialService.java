@@ -12,6 +12,11 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+/**
+ * Serviço com a lógica de negócio dos materiais de impressão.
+ * <p>Valida os dados recebidos, impede nomes repetidos e desativa em vez de apagar.
+ * Cada material devolvido traz as cores que estão disponíveis.</p>
+ */
 @Service
 public class MaterialService {
 
@@ -24,6 +29,11 @@ public class MaterialService {
     }
 
     //Listar todos os materiais
+    /**
+     * Lista todos os materiais, cada um com as respetivas cores disponíveis.
+     *
+     * @return lista de materiais
+     */
     public java.util.List<MaterialDTO> listAllMaterials() {
         return materialRepository.findAll().stream()
                 .map(this::toDTO)
@@ -31,6 +41,13 @@ public class MaterialService {
     }
 
     // Criar material
+    /**
+     * Cria um material ativo.
+     *
+     * @param dto dados do material
+     * @return o material criado
+     * @throws IllegalArgumentException se os dados forem inválidos ou já existir um material com o mesmo nome
+     */
     public MaterialDTO createMaterial(MaterialDTO dto) {
 
         validateMaterial(dto);
@@ -60,6 +77,17 @@ public class MaterialService {
     }
 
     // Editar material
+    /**
+     * Atualiza um material.
+     * <p>O nome, o preço por grama e a densidade são sempre atualizados. Os restantes campos
+     * só são alterados quando vêm preenchidos.</p>
+     *
+     * @param id  identificador do material
+     * @param dto novos dados do material
+     * @return o material atualizado
+     * @throws java.util.NoSuchElementException se o material não existir
+     * @throws IllegalArgumentException se os dados forem inválidos ou o nome já pertencer a outro material
+     */
     public MaterialDTO updateMaterial(Integer id, MaterialDTO dto) {
 
         Material material = materialRepository.findById(id)
@@ -103,6 +131,12 @@ public class MaterialService {
     }
 
     // Desativar material
+    /**
+     * Desativa um material.
+     *
+     * @param id identificador do material
+     * @throws java.util.NoSuchElementException se o material não existir
+     */
     public void deleteMaterial(Integer id) {
 
         Material material = materialRepository.findById(id)
@@ -116,6 +150,14 @@ public class MaterialService {
     }
 
     // Validar os dados
+    /**
+     * Valida os dados de um material.
+     * <p>O nome é obrigatório (máximo 100 caracteres), o preço por grama e a densidade têm de ser superiores a zero
+     * e respeitar {@code DECIMAL(10,4)} e {@code DECIMAL(10,3)}, respetivamente.</p>
+     *
+     * @param dto dados a validar
+     * @throws IllegalArgumentException se algum dos dados for inválido
+     */
     private void validateMaterial(MaterialDTO dto) {
 
         if (dto == null) {
@@ -168,6 +210,12 @@ public class MaterialService {
     }
 
     // Converter entidade para DTO
+    /**
+     * Converte um {@link Material} em {@link MaterialDTO}, incluindo as cores disponíveis.
+     *
+     * @param material entidade a converter
+     * @return o DTO correspondente
+     */
     private MaterialDTO toDTO(Material material) {
         List<ColorOptionDTO> availableColors = colorRepository
                 .findByMaterialIdAndAvailableTrue(material.getId())

@@ -4,6 +4,10 @@ package pt.utp.estg.pp.printhub.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 
+/**
+ * Entidade JPA que representa uma cor de filamento de um material (tabela {@code cores}).
+ * <p>Guarda também o stock disponível dessa cor, em gramas.</p>
+ */
 @Entity
 @Table(name = "cores")
 public class Color {

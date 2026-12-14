@@ -11,6 +11,9 @@ import pt.utp.estg.pp.printhub.service.CategoryService;
 
 import java.util.List;
 
+/**
+ * Controlador REST público das categorias de produtos, sob o caminho {@code /categories}.
+ */
 @RestController
 @RequestMapping("/categories")
 @Tag(name = "Catálogo - Categorias", description = "Consulta pública de categorias de produtos")
@@ -22,6 +25,11 @@ public class CategoryController {
         this.categoryService = categoryService;
     }
 
+    /**
+     * Lista as categorias existentes.
+     *
+     * @return lista de categorias
+     */
     @GetMapping
     @Operation(summary = "Listar categorias", description = "Devolve todas as categorias ativas do catálogo.")
     public List<CategoryDTO> listCategories() {

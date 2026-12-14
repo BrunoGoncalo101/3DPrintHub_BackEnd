@@ -15,6 +15,11 @@ import pt.utp.estg.pp.printhub.service.StatsService;
 
 import java.util.List;
 
+/**
+ * Controlador REST das estatísticas de administração, sob o caminho {@code /admin/stats}.
+ * <p>Reservado a administradores ({@code ROLE_ADMIN}). Devolve dados agregados de vendas, estados das
+ * encomendas e utilização de materiais.</p>
+ */
 @RestController
 @RequestMapping("/admin/stats")
 @Tag(name = "Admin - Estatísticas", description = "Estatísticas de vendas, encomendas e materiais (só administradores)")
@@ -26,6 +31,13 @@ public class AdminStatsController {
         this.statsService = statsService;
     }
 
+    /**
+     * Devolve o total vendido e o número de encomendas por mês.
+     * <p>Contam as encomendas pagas, em impressão, concluídas e enviadas, e o valor inclui os portes.
+     * A lista vem ordenada do mês mais antigo para o mais recente.</p>
+     *
+     * @return lista de vendas mensais (pode vir vazia)
+     */
     @GetMapping("/sales-by-month")
     @Operation(summary = "Vendas por mês",
             description = "Total vendido e número de encomendas por mês, do mais antigo para o mais recente. "
@@ -40,6 +52,12 @@ public class AdminStatsController {
         return statsService.salesByMonth();
     }
 
+    /**
+     * Devolve o número de encomendas em cada estado.
+     * <p>Todos os estados aparecem sempre, mesmo que não tenham encomendas.</p>
+     *
+     * @return lista com um elemento por estado de encomenda
+     */
     @GetMapping("/orders-by-status")
     @Operation(summary = "Encomendas por estado",
             description = "Número de encomendas em cada estado. Os seis estados aparecem sempre, mesmo com zero encomendas.")
@@ -52,6 +70,14 @@ public class AdminStatsController {
         return statsService.ordersByStatus();
     }
 
+    /**
+     * Devolve os materiais mais utilizados.
+     * <p>As unidades somam as linhas das encomendas pagas, em impressão, concluídas e enviadas
+     * com os pedidos personalizados aprovados.</p>
+     *
+     * @param limit número máximo de materiais a devolver, entre 1 e 50 (parâmetro {@code limite}, por defeito 5)
+     * @return lista de materiais por ordem decrescente de utilização (pode vir vazia)
+     */
     @GetMapping("/top-materials")
     @Operation(summary = "Materiais mais utilizados",
             description = "Materiais ordenados pelas unidades usadas em encomendas (pagas, em impressão, concluídas e enviadas) "

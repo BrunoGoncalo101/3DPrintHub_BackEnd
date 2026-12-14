@@ -3,6 +3,9 @@ package pt.utp.estg.pp.printhub.entity;
 
 import jakarta.persistence.*;
 
+/**
+ * Entidade JPA que representa uma categoria de produtos (tabela {@code categorias}).
+ */
 @Entity
 @Table(name = "categorias")
 public class Category {

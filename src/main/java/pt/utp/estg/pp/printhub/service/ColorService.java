@@ -10,6 +10,11 @@ import pt.utp.estg.pp.printhub.repository.MaterialRepository;
 
 import java.util.NoSuchElementException;
 
+/**
+ * Serviço com a lógica de negócio das cores de filamento.
+ * <p>Cada cor pertence a um material ativo e o nome é único dentro do mesmo material.
+ * As cores não são apagadas: ficam indisponíveis.</p>
+ */
 @Service
 public class ColorService {
 
@@ -24,6 +29,16 @@ public class ColorService {
     }
 
     // Criar cor
+    /**
+     * Cria uma cor disponível associada a um material.
+     * <p>O código hexadecimal é guardado em maiúsculas.</p>
+     *
+     * @param dto dados da cor
+     * @return a cor criada
+     * @throws java.util.NoSuchElementException se o material não existir
+     * @throws IllegalArgumentException se os dados forem inválidos, o material estiver inativo ou já existir
+     *         uma cor com o mesmo nome nesse material
+     */
     public ColorDTO createColor(ColorDTO dto) {
 
         validateColor(dto);
@@ -48,6 +63,16 @@ public class ColorService {
     }
 
     // Editar cor
+    /**
+     * Atualiza o nome, o código hexadecimal e o material de uma cor e, se vier indicada, a disponibilidade.
+     *
+     * @param id  identificador da cor
+     * @param dto novos dados da cor
+     * @return a cor atualizada
+     * @throws java.util.NoSuchElementException se a cor ou o material não existirem
+     * @throws IllegalArgumentException se os dados forem inválidos, o material estiver inativo ou o nome já
+     *         pertencer a outra cor do mesmo material
+     */
     public ColorDTO updateColor(Integer id, ColorDTO dto) {
 
         Color color = colorRepository.findById(id)
@@ -79,6 +104,12 @@ public class ColorService {
     }
 
     // Tornar cor indisponível
+    /**
+     * Torna uma cor indisponível.
+     *
+     * @param id identificador da cor
+     * @throws java.util.NoSuchElementException se a cor não existir
+     */
     public void deleteColor(Integer id) {
 
         Color color = colorRepository.findById(id)
@@ -91,6 +122,14 @@ public class ColorService {
     }
 
     // Validar os dados
+    /**
+     * Valida os dados de uma cor.
+     * <p>O nome é obrigatório (máximo 100 caracteres), o código hexadecimal tem de seguir o formato {@code #RRGGBB}
+     * e o material é obrigatório.</p>
+     *
+     * @param dto dados a validar
+     * @throws IllegalArgumentException se algum dos dados for inválido
+     */
     private void validateColor(ColorDTO dto) {
 
         if (dto == null) {
@@ -127,6 +166,14 @@ public class ColorService {
     }
 
     // Procurar material válido
+    /**
+     * Procura um material e confirma que está ativo.
+     *
+     * @param materialId identificador do material
+     * @return o material encontrado
+     * @throws java.util.NoSuchElementException se o material não existir
+     * @throws IllegalArgumentException se o material estiver inativo
+     */
     private Material findActiveMaterial(Integer materialId) {
 
         Material material = materialRepository.findById(materialId)
@@ -144,6 +191,12 @@ public class ColorService {
     }
 
     // Converter entidade para DTO
+    /**
+     * Converte uma {@link Color} em {@link ColorDTO}.
+     *
+     * @param color entidade a converter
+     * @return o DTO correspondente
+     */
     private ColorDTO toDTO(Color color) {
 
         return new ColorDTO(
