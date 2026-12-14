@@ -16,7 +16,9 @@ import pt.utp.estg.pp.printhub.repository.UserRepository;
 
 import java.time.LocalDateTime;
 
-/** Registo e login de utilizadores. */
+/**
+ * Registo de clientes e login com emissão de token JWT (RF-001 e RF-002).
+ */
 @Service
 public class AuthService {
 
@@ -24,6 +26,13 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
 
+    /**
+     * Cria o serviço.
+     *
+     * @param userRepository  repositório de utilizadores
+     * @param passwordEncoder codificador BCrypt das palavras-passe
+     * @param tokenService    serviço que gera os tokens JWT
+     */
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
                        TokenService tokenService) {
         this.userRepository = userRepository;
@@ -31,6 +40,16 @@ public class AuthService {
         this.tokenService = tokenService;
     }
 
+    /**
+     * Regista um novo cliente.
+     * <p>
+     * O email é guardado em minúsculas, para que variações de maiúsculas não originem contas duplicadas,
+     * e a palavra-passe é guardada encriptada com BCrypt. A conta fica sempre com o perfil CUSTOMER.
+     *
+     * @param request dados do registo
+     * @return dados da conta criada
+     * @throws EmailAlreadyExistsException se o email já estiver registado (código 409)
+     */
     @Transactional
     public UserResponse register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase();
@@ -53,6 +72,17 @@ public class AuthService {
         return UserResponse.from(userRepository.save(user));
     }
 
+    /**
+     * Valida as credenciais e emite um token JWT.
+     * <p>
+     * Se o email não existir ou a palavra-passe estiver errada, a mensagem é a mesma nos dois casos,
+     * para não revelar que emails estão registados.
+     *
+     * @param request email e palavra-passe
+     * @return token JWT e dados do utilizador
+     * @throws InvalidCredentialsException se as credenciais estiverem erradas (código 401)
+     * @throws AccountBlockedException     se a conta estiver bloqueada (código 403)
+     */
     @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
         String email = request.email().trim().toLowerCase();

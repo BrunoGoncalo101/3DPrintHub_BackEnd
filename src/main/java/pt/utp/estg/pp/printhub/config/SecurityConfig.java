@@ -28,13 +28,29 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Configuração do Spring Security com JWT.
- * O catálogo, o registo e o login são públicos; /admin/** é exclusivo de administradores;
- * todas as outras rotas exigem sessão iniciada.
+ * Configuração do Spring Security com autenticação por token JWT (sem sessões no servidor).
+ * <ul>
+ *   <li>Públicos: documentação da API, {@code /auth/**}, consulta do catálogo (GET) e compra como convidado.</li>
+ *   <li>Só administradores: {@code /admin/**} e as operações PATCH de {@code /custom-requests/**}.</li>
+ *   <li>Todas as outras rotas exigem sessão iniciada.</li>
+ * </ul>
+ * As respostas 401 e 403 seguem o formato de erro comum da API ({@link SecurityErrorHandler}).
  */
 @Configuration
 public class SecurityConfig {
 
+    /**
+     * Define as regras de acesso, o CORS, a política sem sessões e a validação dos tokens JWT.
+     * <p>
+     * A proteção CSRF é desativada porque a API não usa cookies de sessão: cada pedido é
+     * autenticado apenas pelo token no cabeçalho {@code Authorization}.
+     *
+     * @param http                   configuração HTTP do Spring Security
+     * @param securityErrorHandler   gera as respostas 401 e 403 no formato JSON da API
+     * @param activeUserJwtConverter valida a conta e obtém o perfil a partir da base de dados
+     * @return a cadeia de filtros de segurança da aplicação
+     * @throws Exception se a configuração não puder ser construída
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    SecurityErrorHandler securityErrorHandler,
@@ -76,7 +92,13 @@ public class SecurityConfig {
     }
 
     /**
-     * Endereços do front-end que podem chamar a API a partir do browser.
+     * Endereços do front-end que podem chamar a API a partir do browser (CORS).
+     * <p>
+     * Os endereços são lidos da variável de ambiente {@code CORS_ALLOWED_ORIGINS}, separados por vírgulas,
+     * o que permite usar o front-end local e o publicado no Azure sem alterar o código.
+     *
+     * @param allowedOrigins origens autorizadas, separadas por vírgulas
+     * @return configuração de CORS aplicada a todas as rotas
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
@@ -94,21 +116,44 @@ public class SecurityConfig {
         return source;
     }
 
+    /**
+     * Codificador das palavras-passe com o algoritmo BCrypt (hash com salt aleatório).
+     *
+     * @return codificador BCrypt
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Chave simétrica usada para assinar e validar os tokens JWT (HMAC-SHA256).
+     *
+     * @param secret valor da variável de ambiente {@code JWT_SECRET} (mínimo de 32 caracteres)
+     * @return chave secreta HmacSHA256
+     */
     @Bean
     public SecretKey jwtSecretKey(@Value("${app.jwt.secret}") String secret) {
         return new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
 
+    /**
+     * Codificador que assina os tokens JWT emitidos no login.
+     *
+     * @param jwtSecretKey chave secreta partilhada
+     * @return codificador JWT
+     */
     @Bean
     public JwtEncoder jwtEncoder(SecretKey jwtSecretKey) {
         return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSecretKey));
     }
 
+    /**
+     * Descodificador que valida a assinatura HS256 e a data de expiração dos tokens recebidos.
+     *
+     * @param jwtSecretKey chave secreta partilhada
+     * @return descodificador JWT
+     */
     @Bean
     public JwtDecoder jwtDecoder(SecretKey jwtSecretKey) {
         return NimbusJwtDecoder.withSecretKey(jwtSecretKey).macAlgorithm(MacAlgorithm.HS256).build();

@@ -8,6 +8,12 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+/**
+ * Envio dos emails da aplicação por SMTP.
+ * <p>
+ * Quando o servidor de email não está configurado (variáveis {@code MAIL_*} vazias), o envio é simulado:
+ * o email é apenas escrito no log da aplicação, o que permite testar em desenvolvimento.
+ */
 @Service
 public class EmailService {
 
@@ -17,6 +23,13 @@ public class EmailService {
     private final String fromAddress;
     private final String mailUsername;
 
+    /**
+     * Cria o serviço.
+     *
+     * @param mailSenderProvider fornece o cliente SMTP, se estiver configurado
+     * @param fromAddress        endereço do remetente
+     * @param mailUsername       utilizador SMTP; vazio ativa o modo simulado
+     */
     public EmailService(ObjectProvider<JavaMailSender> mailSenderProvider,
                         @Value("${app.mail.from:noreply@3dprinthub.pt}") String fromAddress,
                         @Value("${spring.mail.username:}") String mailUsername) {
@@ -25,6 +38,12 @@ public class EmailService {
         this.mailUsername = mailUsername;
     }
 
+    /**
+     * Envia o email com o link de recuperação da palavra-passe (válido durante 30 minutos).
+     *
+     * @param to        email do destinatário
+     * @param resetLink link para a página de redefinição no front-end
+     */
     public void sendPasswordResetEmail(String to, String resetLink) {
         if (mailSender == null || mailUsername == null || mailUsername.isBlank()) {
             log.info("[EMAIL SIMULADO] Para: {} | Assunto: Recuperação da palavra-passe | Link: {}", to, resetLink);

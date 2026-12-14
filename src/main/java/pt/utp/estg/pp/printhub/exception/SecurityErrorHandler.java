@@ -17,16 +17,25 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Respostas 401 e 403 no formato comum da API: {"error": "mensagem", "code": 401}.
- * Estes erros são decididos pelo filtro do Spring Security, antes de o pedido chegar
- * a um controller, por isso não passam pelo GlobalExceptionHandler.
+ * Respostas 401 e 403 no formato comum da API: {@code {"error": "mensagem", "code": 401}}.
+ * <p>
+ * Estes erros são decididos pelos filtros do Spring Security, antes de o pedido chegar a um controller,
+ * por isso não passam pelo {@link GlobalExceptionHandler}.
  */
 @Component
 public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 
     /**
-     * 401: pedido sem token, ou com token inválido ou expirado.
-     * 403: token válido, mas de uma conta bloqueada pelo administrador.
+     * Responde a pedidos não autenticados.
+     * <ul>
+     *   <li>403: token válido, mas de uma conta bloqueada pelo administrador.</li>
+     *   <li>401: pedido sem token, ou com token inválido ou expirado.</li>
+     * </ul>
+     *
+     * @param request   pedido HTTP
+     * @param response  resposta HTTP
+     * @param exception motivo da falha de autenticação
+     * @throws IOException se não for possível escrever a resposta
      */
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response,
@@ -44,13 +53,28 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
         write(response, HttpStatus.UNAUTHORIZED, message);
     }
 
-    /** 403: sessão válida, mas sem permissão (por exemplo, um cliente numa rota /admin). */
+    /**
+     * Responde com 403 a pedidos com sessão válida, mas sem permissão (por exemplo, um cliente numa rota {@code /admin}).
+     *
+     * @param request   pedido HTTP
+     * @param response  resposta HTTP
+     * @param exception motivo da recusa
+     * @throws IOException se não for possível escrever a resposta
+     */
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
                        AccessDeniedException exception) throws IOException {
         write(response, HttpStatus.FORBIDDEN, SecurityMessages.ACCESS_DENIED);
     }
 
+    /**
+     * Escreve a resposta de erro em JSON.
+     *
+     * @param response resposta HTTP
+     * @param status   código HTTP
+     * @param message  mensagem de erro
+     * @throws IOException se não for possível escrever a resposta
+     */
     private static void write(HttpServletResponse response, HttpStatus status, String message) throws IOException {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);

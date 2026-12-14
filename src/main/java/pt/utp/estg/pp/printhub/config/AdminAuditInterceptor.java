@@ -13,8 +13,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Regista na auditoria os pedidos de escrita bem-sucedidos em /admin/**
- * (por exemplo, aprovar um pedido, mudar o estado de uma encomenda ou alterar o catálogo).
+ * Regista na auditoria os pedidos de escrita (POST, PUT, PATCH e DELETE) concluídos com sucesso
+ * em {@code /admin/**}, como alterar o catálogo ou mudar o estado de uma encomenda.
+ * <p>
+ * Desta forma, as ações de administração dos vários módulos ficam registadas sem ser necessário
+ * alterar o código de cada um.
  */
 public class AdminAuditInterceptor implements HandlerInterceptor {
 
@@ -23,10 +26,26 @@ public class AdminAuditInterceptor implements HandlerInterceptor {
 
     private final ObjectProvider<AuditService> auditServiceProvider;
 
+    /**
+     * Cria o interceptor.
+     *
+     * @param auditServiceProvider fornece o serviço de auditoria (pode não existir nos testes)
+     */
     public AdminAuditInterceptor(ObjectProvider<AuditService> auditServiceProvider) {
         this.auditServiceProvider = auditServiceProvider;
     }
 
+    /**
+     * Depois de o pedido terminar, grava um registo com a ação (método e rota), a entidade e o seu identificador.
+     * <p>
+     * Os pedidos de leitura, os pedidos com erro (código 400 ou superior) e os que lançaram exceção são ignorados.
+     * Uma falha ao gravar a auditoria é apenas escrita no log e nunca faz falhar uma operação já concluída.
+     *
+     * @param request  pedido HTTP
+     * @param response resposta HTTP
+     * @param handler  controller que tratou o pedido
+     * @param ex       exceção lançada pelo controller, ou {@code null}
+     */
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response,
                                 Object handler, Exception ex) {
@@ -51,12 +70,23 @@ public class AdminAuditInterceptor implements HandlerInterceptor {
         }
     }
 
-    /** "/admin/encomendas/{id}/estado" → "encomendas" */
+    /**
+     * Obtém o nome da entidade a partir da rota, por exemplo {@code /admin/orders/{id}/state} dá {@code orders}.
+     *
+     * @param pattern padrão da rota que tratou o pedido
+     * @return nome da entidade
+     */
     private static String entityFrom(String pattern) {
         String[] parts = pattern.split("/");
         return parts.length > 2 ? parts[2] : "admin";
     }
 
+    /**
+     * Obtém o identificador da entidade a partir das variáveis da rota (de preferência {@code id}).
+     *
+     * @param request pedido HTTP
+     * @return identificador da entidade, ou {@code null} se a rota não tiver variáveis
+     */
     @SuppressWarnings("unchecked")
     private static String entityIdFrom(HttpServletRequest request) {
         Object attr = request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
