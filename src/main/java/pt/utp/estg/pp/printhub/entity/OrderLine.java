@@ -4,45 +4,62 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 
+/**
+ * Entidade JPA que representa uma linha de uma encomenda (tabela {@code linhas_encomenda}).
+ * <p>
+ * Guarda o preço unitário no momento da compra, para que alterações futuras ao preço do produto
+ * não afetem encomendas já feitas, e as gramas de filamento reservadas no stock para esta linha.
+ */
 @Entity
 @Table(name = "linhas_encomenda")
 public class OrderLine {
 
+    /** Identificador único da linha. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    /** Encomenda a que a linha pertence. */
     @ManyToOne
     @JoinColumn(name = "encomenda_id", nullable = false)
     private Order order;
 
-    // Preenchido quando a linha é um produto do catálogo
+    /** Produto do catálogo encomendado. */
     @ManyToOne
     @JoinColumn(name = "produto_id")
     private Product product;
 
-    // TODO: trocar por @ManyToOne quando a tabela de pedidos (Bruno) existir
+    /**
+     * Identificador de um pedido personalizado; reservado para uso futuro (atualmente não utilizado).
+     */
     @Column(name = "pedido_id")
     private Integer requestId;
 
+    /** Material escolhido. */
     @ManyToOne
     @JoinColumn(name = "material_id", nullable = false)
     private Material material;
 
+    /** Cor escolhida. */
     @ManyToOne
     @JoinColumn(name = "cor_id", nullable = false)
     private Color color;
 
+    /** Quantidade encomendada. */
     @Column(name = "quantidade", nullable = false)
     private Integer quantity;
 
+    /** Preço unitário do produto no momento da compra. */
     @Column(name = "preco_unitario", nullable = false, precision = 10, scale = 2)
     private BigDecimal unitPrice;
 
-    // Gramas de material reservadas no stock para esta linha (0 nas encomendas antigas)
+    /**
+     * Gramas de filamento reservadas no stock para esta linha (0 nas encomendas anteriores à reserva de stock).
+     */
     @Column(name = "gramas", nullable = false, precision = 12, scale = 2)
     private BigDecimal grams = BigDecimal.ZERO;
 
+    /** Construtor vazio exigido pelo JPA. */
     public OrderLine() {
     }
 

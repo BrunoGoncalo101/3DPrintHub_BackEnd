@@ -14,6 +14,12 @@ import pt.utp.estg.pp.printhub.dto.GuestPaymentRequest;
 import pt.utp.estg.pp.printhub.dto.OrderResponse;
 import pt.utp.estg.pp.printhub.service.OrderService;
 
+/**
+ * Controlador REST da compra sem conta ({@code /orders/guest}).
+ * <p>
+ * Os endpoints são públicos (não precisam de token). Para pagar, o convidado
+ * tem de indicar o mesmo contacto usado ao criar a encomenda.
+ */
 @RestController
 @RequestMapping("/orders/guest")
 @Tag(name = "Encomendas - Convidado", description = "Compra sem conta (RF-025)")
@@ -22,10 +28,21 @@ public class GuestOrderController {
 
     private final OrderService orderService;
 
+    /**
+     * Construtor com injeção de dependências.
+     *
+     * @param orderService serviço com a lógica das encomendas
+     */
     public GuestOrderController(OrderService orderService) {
         this.orderService = orderService;
     }
 
+    /**
+     * Cria uma encomenda como convidado ({@code POST /orders/guest}). Responde 201.
+     *
+     * @param request nome, morada, contacto e produtos
+     * @return encomenda criada, no estado {@code PENDING_PAYMENT}
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Criar encomenda como convidado",
@@ -42,6 +59,13 @@ public class GuestOrderController {
         return orderService.createForGuest(request);
     }
 
+    /**
+     * Simula o pagamento de uma encomenda de convidado ({@code POST /orders/guest/{id}/payment}).
+     *
+     * @param id      identificador da encomenda
+     * @param request email ou telefone usado na encomenda
+     * @return encomenda paga
+     */
     @PostMapping("/{id}/payment")
     @Operation(summary = "Pagar encomenda de convidado (simulado)",
             description = "É preciso indicar o email ou o telemóvel usado na encomenda. "

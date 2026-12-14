@@ -30,6 +30,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+/**
+ * Testes unitários de {@link CartService} (JUnit 5 + Mockito).
+ * <p>
+ * Os repositórios são substituídos por mocks, por isso os testes não precisam de base de dados.
+ * Cobrem o cálculo de totais, a soma de quantidades, o limite de 10 unidades, a validação
+ * da cor/material, produtos inativos e o acesso ao carrinho de outro cliente.
+ */
 @ExtendWith(MockitoExtension.class)
 class CartServiceTest {
 

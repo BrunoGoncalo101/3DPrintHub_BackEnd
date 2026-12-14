@@ -21,9 +21,22 @@ import pt.utp.estg.pp.printhub.repository.UserRepository;
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * Serviço com a lógica de negócio do carrinho de compras.
+ * <p>
+ * Regras aplicadas:
+ * <ul>
+ * <li>só se podem adicionar produtos, materiais e cores existentes e ativos;</li>
+ * <li>a cor tem de pertencer ao material escolhido;</li>
+ * <li>se o produto já estiver no carrinho com o mesmo material e cor, a quantidade é somada;</li>
+ * <li>o máximo é de {@value #MAX_QUANTITY} unidades por item;</li>
+ * <li>cada cliente só consegue ver e alterar o seu próprio carrinho.</li>
+ * </ul>
+ */
 @Service
 public class CartService {
 
+    /** Quantidade máxima permitida por item do carrinho. */
     private static final int MAX_QUANTITY = 10;
 
     private final CartItemRepository cartItemRepository;
@@ -32,6 +45,15 @@ public class CartService {
     private final ColorRepository colorRepository;
     private final UserRepository userRepository;
 
+    /**
+     * Construtor com injeção de dependências.
+     *
+     * @param cartItemRepository repositório dos itens do carrinho
+     * @param productRepository  repositório dos produtos
+     * @param materialRepository repositório dos materiais
+     * @param colorRepository    repositório das cores
+     * @param userRepository     repositório dos utilizadores
+     */
     public CartService(CartItemRepository cartItemRepository,
                        ProductRepository productRepository,
                        MaterialRepository materialRepository,
@@ -44,7 +66,12 @@ public class CartService {
         this.userRepository = userRepository;
     }
 
-    /** Devolve o carrinho do utilizador, com o total. */
+    /**
+     * Devolve o carrinho do cliente, com o subtotal de cada item e o total.
+     *
+     * @param userId identificador do cliente
+     * @return carrinho do cliente (pode vir vazio)
+     */
     @Transactional(readOnly = true)
     public CartResponse getCart(Integer userId) {
         List<CartItemResponse> items = cartItemRepository.findByUserId(userId).stream()
@@ -58,7 +85,16 @@ public class CartService {
         return new CartResponse(items, total);
     }
 
-    /** Adiciona um produto ao carrinho. Se já lá estiver, soma a quantidade. */
+    /**
+     * Adiciona um produto ao carrinho do cliente. Se o produto já lá estiver com o mesmo
+     * material e cor, soma a quantidade em vez de criar um novo item.
+     *
+     * @param userId  identificador do cliente
+     * @param request produto, material, cor e quantidade a adicionar
+     * @return carrinho atualizado
+     * @throws ResponseStatusException 404 se o produto, o material ou a cor não existirem ou estiverem inativos;
+     *                                 400 se a cor não pertencer ao material ou se a quantidade total passar de 10
+     */
     @Transactional
     public CartResponse addItem(Integer userId, AddCartItemRequest request) {
         Product product = productRepository.findById(request.productId())
@@ -100,7 +136,14 @@ public class CartService {
         return getCart(userId);
     }
 
-    /** Remove um item do carrinho, só se pertencer ao utilizador. */
+    /**
+     * Remove um item do carrinho, só se pertencer ao cliente.
+     *
+     * @param userId identificador do cliente
+     * @param itemId identificador do item a remover
+     * @return carrinho atualizado
+     * @throws ResponseStatusException 404 se o item não existir ou for de outro cliente
+     */
     @Transactional
     public CartResponse removeItem(Integer userId, Integer itemId) {
         CartItem item = cartItemRepository.findByIdAndUserId(itemId, userId)
@@ -110,7 +153,12 @@ public class CartService {
         return getCart(userId);
     }
 
-    /** Converte a entidade no DTO que a API devolve. */
+    /**
+     * Converte um item do carrinho no DTO devolvido pela API, calculando o subtotal.
+     *
+     * @param item item do carrinho
+     * @return DTO com os dados do item e o subtotal
+     */
     private CartItemResponse toResponse(CartItem item) {
         BigDecimal unitPrice = item.getProduct().getBasePrice();
         BigDecimal subtotal = unitPrice.multiply(BigDecimal.valueOf(item.getQuantity()));
@@ -128,7 +176,15 @@ public class CartService {
         );
     }
 
-    /** Altera a quantidade de um item do carrinho, só se pertencer ao utilizador. */
+    /**
+     * Altera a quantidade de um item do carrinho, só se pertencer ao cliente.
+     *
+     * @param userId  identificador do cliente
+     * @param itemId  identificador do item
+     * @param request nova quantidade (1 a 10, validada no DTO)
+     * @return carrinho atualizado
+     * @throws ResponseStatusException 404 se o item não existir ou for de outro cliente
+     */
     @Transactional
     public CartResponse updateQuantity(Integer userId, Integer itemId, UpdateCartItemRequest request) {
         CartItem item = cartItemRepository.findByIdAndUserId(itemId, userId)

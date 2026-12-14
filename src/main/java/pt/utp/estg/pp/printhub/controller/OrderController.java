@@ -19,6 +19,11 @@ import pt.utp.estg.pp.printhub.service.OrderService;
 
 import java.util.List;
 
+/**
+ * Controlador REST das encomendas do cliente com sessão iniciada ({@code /orders}).
+ * <p>
+ * O cliente é identificado pelo token JWT e só tem acesso às suas próprias encomendas.
+ */
 @RestController
 @RequestMapping("/orders")
 @Tag(name = "Encomendas", description = "Encomendas do cliente com sessão iniciada")
@@ -26,10 +31,22 @@ public class OrderController {
 
     private final OrderService orderService;
 
+    /**
+     * Construtor com injeção de dependências.
+     *
+     * @param orderService serviço com a lógica das encomendas
+     */
     public OrderController(OrderService orderService) {
         this.orderService = orderService;
     }
 
+    /**
+     * Cria uma encomenda a partir do carrinho ({@code POST /orders}). Responde 201.
+     *
+     * @param jwt token do utilizador com sessão iniciada
+     * @param request morada de entrega
+     * @return encomenda criada, no estado {@code PENDING_PAYMENT}
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Criar encomenda",
@@ -47,6 +64,13 @@ public class OrderController {
         return orderService.createFromCart(currentUserId(jwt), request);
     }
 
+    /**
+     * Simula o pagamento de uma encomenda ({@code POST /orders/{id}/payment}).
+     *
+     * @param jwt token do utilizador com sessão iniciada
+     * @param id identificador da encomenda
+     * @return encomenda paga
+     */
     @PostMapping("/{id}/payment")
     @Operation(summary = "Pagar encomenda (simulado)",
             description = "Marca a encomenda como paga (PENDING_PAYMENT → PAID). Não há cobrança real.")
@@ -62,6 +86,12 @@ public class OrderController {
         return orderService.pay(currentUserId(jwt), id);
     }
 
+    /**
+     * Lista as encomendas do cliente ({@code GET /orders}).
+     *
+     * @param jwt token do utilizador com sessão iniciada
+     * @return resumo das encomendas, da mais recente para a mais antiga
+     */
     @GetMapping
     @Operation(summary = "As minhas encomendas",
             description = "Lista as encomendas do cliente, da mais recente para a mais antiga.")
@@ -73,6 +103,13 @@ public class OrderController {
         return orderService.listMine(currentUserId(jwt));
     }
 
+    /**
+     * Devolve o detalhe de uma encomenda do cliente ({@code GET /orders/{id}}).
+     *
+     * @param jwt token do utilizador com sessão iniciada
+     * @param id identificador da encomenda
+     * @return linhas, portes, total e histórico de estados
+     */
     @GetMapping("/{id}")
     @Operation(summary = "Detalhe da encomenda",
             description = "Linhas, subtotal, portes, total, morada, estado e histórico de estados de uma encomenda do cliente.")
@@ -87,6 +124,13 @@ public class OrderController {
         return orderService.getMine(currentUserId(jwt), id);
     }
 
+    /**
+     * Lê o identificador do utilizador a partir do token.
+     *
+     * @param jwt token do utilizador
+     * @return identificador do utilizador
+     * @throws ResponseStatusException 401 se não houver token
+     */
     private Integer currentUserId(Jwt jwt) {
         if (jwt == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "É preciso iniciar sessão.");

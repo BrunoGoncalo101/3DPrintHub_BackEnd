@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Testes unitários das regras de transição de estado de {@link OrderStatus}
+ * (método {@link OrderStatus#canChangeTo(OrderStatus)}).
+ */
 class OrderStatusTest {
 
     @Test

@@ -5,6 +5,14 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
+/**
+ * Dados para adicionar um produto ao carrinho (também usado nas linhas de uma encomenda de convidado).
+ *
+ * @param productId  identificador do produto do catálogo
+ * @param materialId identificador do material escolhido
+ * @param colorId    identificador da cor escolhida (tem de pertencer ao material)
+ * @param quantity   quantidade pretendida, entre 1 e 10
+ */
 @Schema(description = "Produto a adicionar ao carrinho (ou a incluir numa encomenda de convidado)")
 public record AddCartItemRequest(
         @Schema(description = "Id do produto do catálogo", example = "1")
